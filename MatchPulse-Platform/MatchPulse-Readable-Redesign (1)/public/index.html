@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff"><meta name="description" content="MatchPulse — live football scores, fixtures, match analysis and transparent predictions.">
+<title>MatchPulse | Live Football Scores, Fixtures & Match Analysis</title>
+<style>
+:root{color-scheme:light;--bg:#f4f7f5;--surface:#fff;--surface2:#f8faf9;--line:#e2e9e4;--text:#17231c;--muted:#68776e;--green:#176b45;--green2:#0f5838;--red:#bd3d4b;--amber:#9b6811;--radius:18px}
+*{box-sizing:border-box}html{scroll-behavior:smooth;background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+button,input,select,textarea{font:inherit}button{cursor:pointer}.shell{max-width:1180px;margin:0 auto;padding:0 24px}
+.top{min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(255,255,255,.96);backdrop-filter:blur(16px);z-index:30}
+.brand{display:flex;align-items:center;gap:11px;font-weight:900;letter-spacing:-.025em;font-size:18px}.logo{width:42px;height:42px;border-radius:14px;background:var(--green);color:white;display:grid;place-items:center;font-size:22px}
+.brand small{display:block;color:var(--muted);font-size:9px;letter-spacing:.15em;font-weight:800}.nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid var(--line);border-radius:11px;padding:10px 14px;background:var(--surface);color:var(--text);font-weight:750;transition:background .16s,border-color .16s,transform .16s;min-height:40px}
+.btn:hover{border-color:#9ab9a4;transform:translateY(-1px)}.btn:focus-visible{outline:3px solid #b7d8c2;outline-offset:2px}
+.btn.primary{background:var(--green);color:#fff;border-color:var(--green)}.btn.primary:hover{background:var(--green2)}.btn.ghost{background:transparent}.btn.danger{color:var(--red)}
+.app-nav{display:flex;gap:7px;padding:14px 0 12px;border-bottom:1px solid var(--line);overflow-x:auto}
+.app-nav .btn{white-space:nowrap;background:transparent;border-color:transparent;color:var(--muted);padding:9px 14px}
+.app-nav .btn.active,.app-nav .btn:hover{color:var(--green);background:#e9f4ed;border-color:#d5e9db;transform:none}
+.page-intro{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:30px 0 20px}
+.page-intro h1{font-size:clamp(27px,3.2vw,38px);line-height:1.12;letter-spacing:-.045em;margin:0}.page-intro p{margin:8px 0 0;color:var(--muted);font-size:14px}
+.live{color:var(--green);font-size:11px;font-weight:850;white-space:nowrap;background:#e9f4ed;border:1px solid #d5e9db;padding:7px 10px;border-radius:30px}
+.searchbar{display:flex;gap:10px;align-items:center;margin:0 0 16px}.searchbox{position:relative;flex:1}
+.searchbox input{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:13px 15px 13px 42px;color:var(--text);outline:none}
+.searchbox:before{content:"⌕";position:absolute;left:15px;top:7px;color:var(--muted);font-size:24px}
+.searchbox input:focus,.field input:focus,.field select:focus,.field textarea:focus{border-color:#6ca785;box-shadow:0 0 0 3px rgba(23,107,69,.1)}
+.filter-row{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}.filter-row .btn{padding:8px 13px;font-size:13px;background:#fff}
+.filter-row .btn.active{border-color:#9ac5a8;color:var(--green);background:#e9f4ed}
+.panel,.stat,.match{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 3px 12px rgba(24,48,32,.035)}
+.panel{padding:20px;margin-bottom:16px}.panel h3{margin:0 0 12px;font-size:17px}.panel p{color:var(--muted);font-size:14px}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px}.section-head h2{font-size:19px;margin:0;letter-spacing:-.025em}.section-head h3{margin:0}
+.muted{color:var(--muted)}.feed{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pager{display:flex;align-items:center;justify-content:center;gap:12px;margin:16px 0 6px}.pager .muted{font-size:12px}
+.match{padding:15px;min-width:0;transition:border-color .15s,transform .15s}.match:hover{border-color:#a7c9b2;transform:translateY(-1px)}
+.matchtop{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:11px}.league{color:#42564a;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.teams{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;margin:16px 0}
+.team{font-size:15px;font-weight:850;min-width:0;overflow-wrap:anywhere}.team:last-child{text-align:right}.vs{color:var(--muted);font-size:10px;font-weight:900;white-space:nowrap}
+.pickrow{border-top:1px solid var(--line);padding-top:11px;display:flex;align-items:center;justify-content:space-between;gap:10px}.pick{color:var(--green);font-weight:800}
+.tag{border:1px solid var(--line);border-radius:30px;padding:4px 9px;font-size:10px;color:var(--muted);background:#f9fbfa}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin-bottom:18px}.stat{padding:15px 17px}.stat span{display:block;color:var(--muted);font-size:12px}.stat strong{display:block;font-size:25px;letter-spacing:-.04em;margin-top:4px}
+.field{display:grid;gap:6px;margin:12px 0}.field label{font-size:12px;font-weight:800;color:#42564a}
+.field input,.field select,.field textarea{width:100%;background:#fff;color:var(--text);border:1px solid var(--line);border-radius:11px;padding:12px;outline:none}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.full{width:100%}.hidden{display:none!important}
+.notice{padding:12px 14px;border-radius:12px;background:#e9f4ed;color:#195b3b;font-size:13px;margin:10px 0;border:1px solid #d5e9db}.error{background:#fff0f0;color:#9d2634;border-color:#f2cdd1}
+.layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(260px,.9fr);gap:14px}.admin-list{display:grid;gap:9px}.admin-item{padding:12px;background:#f8faf9;border:1px solid var(--line);border-radius:10px}.admin-item small{color:var(--muted)}.admin-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+.info-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.info-card{padding:16px;border:1px solid var(--line);border-radius:14px;background:#fbfdfb}
+.info-card h3{font-size:14px;margin:0 0 6px}.info-card p{font-size:13px;line-height:1.6;margin:0;color:var(--muted)}
+.faq-list{display:grid;gap:9px}.faq-list details{border:1px solid var(--line);border-radius:12px;background:#fff;padding:13px 15px}
+.faq-list summary{cursor:pointer;font-weight:750;font-size:13px}.faq-list details p{font-size:13px;color:var(--muted);margin:8px 0 0}
+.safe-note{border:1px solid #f0dfb8;background:#fffaf0;border-radius:14px;padding:14px 16px;margin:16px 0}.safe-note strong{font-size:13px;color:#8b5a0b}.safe-note p{font-size:12px;color:#75684f;margin:4px 0 0}
+.share-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.content-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;align-items:start}.content-layout #app-main{min-width:0}
+.ad-sidebar{display:none}.language-switch{display:flex;align-items:center;gap:5px}.language-switch .btn{padding:7px 10px;font-size:11px;min-height:34px}
+.language-switch .btn.active{border-color:#9ac5a8;color:var(--green);background:#e9f4ed}
+.ad-slot{display:block;min-height:0;margin:28px auto 8px;text-align:center;border:0;border-top:1px solid var(--line);padding:14px 0 4px;background:transparent;overflow:hidden;width:100%;max-width:728px}
+.ad-label{font-size:10px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
+.footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:22px 0 30px;margin-top:20px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+#auth-modal{box-shadow:0 16px 50px rgba(20,50,30,.12)}#admin{padding-bottom:25px}
+@media(max-width:800px){.shell{padding:0 16px}.top{min-height:68px;flex-wrap:wrap;padding:9px 0}.top .nav{gap:6px}.content-layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.shell{padding:0 13px}.brand{font-size:15px}.logo{width:36px;height:36px}.top{gap:8px}.top .nav{width:100%;order:4;justify-content:flex-end}.top .nav .btn{padding:8px 10px;font-size:12px}.language-switch{margin-left:auto}
+.app-nav{position:sticky;top:0;z-index:25;background:rgba(255,255,255,.97);padding:8px 0;border-bottom:1px solid var(--line)}
+.app-nav .btn{padding:8px 10px;font-size:12px}.page-intro{align-items:flex-start;padding:22px 0 16px}.page-intro h1{font-size:28px}.page-intro p{max-width:36ch}
+.feed{grid-template-columns:1fr}.stats{gap:8px}.stat{padding:12px}.stat strong{font-size:22px}.row2{grid-template-columns:1fr;gap:0}.info-grid{grid-template-columns:1fr}.panel{padding:16px}.searchbar{align-items:stretch}.searchbar>.btn{padding:9px 10px}}
+</style>
+<style id="matchpulse-premium-redesign">
+:root{color-scheme:dark;--bg:#07111f;--surface:#101e30;--surface2:#14243a;--line:#263950;--text:#f3f7fc;--muted:#a9b8ca;--green:#19c37d;--green2:#0da568;--red:#ff6878;--amber:#f2bd57;--radius:18px}
+html,body{background:var(--bg);color:var(--text)}body{font-size:16px;line-height:1.65;background:radial-gradient(ellipse at 12% -10%,rgba(25,195,125,.13),transparent 35%),var(--bg)}
+.shell{max-width:1320px;padding-left:clamp(16px,3vw,38px);padding-right:clamp(16px,3vw,38px)}
+.top{background:rgba(7,17,31,.94);border-bottom:1px solid var(--line);min-height:82px}.brand{font-size:20px;color:#fff}.brand small{font-size:10px;color:#9aacc0}.logo{width:46px;height:46px;border-radius:15px;background:linear-gradient(145deg,#20d88d,#08794f);box-shadow:0 8px 24px rgba(25,195,125,.22)}
+.btn{background:#15263b;color:#eaf2fb;border-color:#30445c;border-radius:12px;min-height:46px;padding:11px 16px;font-size:14px;font-weight:750}.btn:hover{background:#1b314a;border-color:#4b6a87}.btn.primary{background:linear-gradient(135deg,#1bd18a,#0a9e66);border-color:#16b879;color:#041a12;box-shadow:0 7px 20px rgba(25,195,125,.16)}.btn.primary:hover{background:#29df98}.btn.ghost{background:transparent;color:#d6e2ef}
+.app-nav{padding:16px 0 14px;border-bottom:1px solid var(--line);gap:10px}.app-nav .btn{background:#101e30;color:#aebdd0;border:1px solid #263950;padding:11px 17px;font-size:14px}.app-nav .btn.active,.app-nav .btn:hover{background:rgba(25,195,125,.13);border-color:rgba(25,195,125,.5);color:#4ce4a5}
+.page-intro{padding:38px 0 25px}.page-intro h1{font-size:clamp(32px,4vw,46px);color:#fff;letter-spacing:-.04em}.page-intro p{font-size:16px;color:#a9b8ca}.live{background:rgba(25,195,125,.12);border-color:rgba(25,195,125,.35);color:#55e6a9;font-size:12px;padding:9px 13px}
+.panel,.stat,.match{background:linear-gradient(160deg,#14243a,#0e1b2c);border-color:#263950;box-shadow:0 12px 34px rgba(0,0,0,.16)}.panel{padding:24px;margin-bottom:18px}.panel h3{font-size:20px;color:#f5f8fc}.panel p{font-size:15px;color:#afbed0}.section-head h2{font-size:22px;color:#f5f8fc}.feed{gap:16px}.match{padding:19px;border-radius:17px}.match:hover{border-color:#20bd80;box-shadow:0 14px 30px rgba(0,0,0,.2)}.matchtop{font-size:13px;color:#a9b8ca}.league{color:#d0deec}.teams{margin:21px 0}.team{font-size:18px;color:#f4f8fc}.vs{font-size:12px;color:#8fa3ba}.pickrow{border-color:#2b4058;padding-top:14px}.pick{color:#4ce4a5;font-size:15px}.tag{background:#172a40;border-color:#344b64;color:#c3d0df;font-size:12px;padding:5px 10px}
+.stats{gap:14px}.stat{padding:19px 20px}.stat span{font-size:14px;color:#a9b8ca}.stat strong{font-size:30px;color:#fff}.field{gap:8px}.field label{font-size:14px;color:#c4d2e1}.field input,.field select,.field textarea,.searchbox input{background:#0b192a;color:#f2f7fc;border-color:#30445c;border-radius:12px;padding:14px 15px;font-size:15px}.field input::placeholder,.field textarea::placeholder,.searchbox input::placeholder{color:#7f93aa}.field input:focus,.field select:focus,.field textarea:focus,.searchbox input:focus{border-color:#20c783;box-shadow:0 0 0 3px rgba(25,195,125,.14)}
+.searchbox:before{top:9px;color:#8fa3ba}.notice{background:rgba(25,195,125,.12);color:#8af0c2;border-color:rgba(25,195,125,.28);font-size:14px}.notice.error{background:rgba(255,104,120,.12);color:#ff9ca7;border-color:rgba(255,104,120,.3)}.error{background:rgba(255,104,120,.12);color:#ff9ca7;border-color:rgba(255,104,120,.3)}
+.info-card,.admin-item{background:#122238;border-color:#2b4058}.info-card h3{font-size:16px;color:#eff5fc}.info-card p,.faq-list details p{font-size:14px;color:#a9b8ca}.faq-list details{background:#122238;border-color:#2b4058}.faq-list summary{font-size:15px;color:#edf4fb}.safe-note{background:rgba(242,189,87,.09);border-color:rgba(242,189,87,.28)}.safe-note strong{font-size:14px;color:#ffd27a}.safe-note p{font-size:13px;color:#c6b99e}.footer{border-color:#263950;color:#91a4ba;font-size:13px}.ad-slot{border-color:#263950}.ad-label{color:#91a4ba}
+#auth-modal{background:#122238;border:1px solid #30445c}select option{background:#102036;color:#fff}
+@media(max-width:800px){.top{padding:12px 0}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.shell{padding-left:14px;padding-right:14px}.top{position:relative}.top .nav{justify-content:flex-start;overflow-x:auto}.app-nav{top:0;background:rgba(7,17,31,.97);gap:7px}.app-nav .btn{font-size:13px;padding:10px 13px}.page-intro{padding:26px 0 20px}.page-intro h1{font-size:30px}.page-intro p{font-size:14px}.panel{padding:18px}.match{padding:17px}.team{font-size:17px}.stats{gap:9px}.stat{padding:14px}.stat strong{font-size:25px}.feed{grid-template-columns:1fr}.btn{min-height:44px}}
+@media(prefers-reduced-motion:no-preference){.panel,.match,.stat,.btn{transition:background .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease}}
+</style>
+
+</head>
+<body><div class="shell">
+<header class="top">
+  <div class="brand"><div class="logo">⚽</div><div>MATCHPULSE<small>FOOTBALL INTELLIGENCE</small></div></div>
+  <div class="language-switch" aria-label="Language">
+  <button id="lang-en" class="btn active" onclick="setLanguage('en')">EN</button>
+  <button id="lang-fr" class="btn" onclick="setLanguage('fr')">FR</button>
+</div>
+<nav class="nav"><button class="btn ghost" onclick="shareMatchPulse()">↗ Share</button><button class="btn ghost" onclick="showAuth('login')">Sign in</button><button class="btn primary" onclick="showAuth('signup')">Join free</button><button class="btn ghost" onclick="location.hash='admin'">Admin</button></nav>
+</header>
+<nav class="app-nav" aria-label="Main navigation">
+  <button id="nav-matches" class="btn active" data-view="matches" >⚽ Matches</button>
+  <button id="nav-predictions" class="btn" data-view="predictions" >✦ Predictions</button>
+  <button id="nav-standings" class="btn" data-view="standings" >▤ Standings</button>
+  <button id="nav-premium" class="btn" data-view="premium" >♛ Premium</button>
+  <button id="nav-account" class="btn" data-view="account" >◉ Account</button>
+</nav>
+
+<div id="content-layout" class="content-layout">
+<main id="app-main">
+  <div class="page-intro">
+    <div><h1 id="page-title">Find your match</h1><p id="page-subtitle">Live scores, today's fixtures and upcoming games — all in one place.</p></div>
+    <div class="live" id="football-status">● FOOTBALL CENTRE</div>
+  </div>
+
+  <section id="matches-view">
+    <section id="match-analysis" class="panel analysis-panel hidden" aria-live="polite">
+      <div class="section-head"><div><h2 id="analysis-title">Match analysis</h2><div class="featured-sub" id="analysis-subtitle">Real match data</div></div><button class="btn" onclick="closeMatchAnalysis()">Close</button></div>
+      <div id="analysis-content"><div class="muted">Select a match to load its analysis.</div></div>
+    </section>
+
+    <div class="searchbar">
+      <div class="searchbox"><input id="football-search" type="search" placeholder="Search a team, league or country…" aria-label="Search matches"></div>
+      <button class="btn" onclick="loadFootball(currentFootballMode)">↻ Refresh</button>
+    </div>
+    <div class="filter-row" id="match-filters">
+      <button id="filter-today" class="btn active" data-mode="today" onclick="setFootballMode('today',this)">Today</button>
+      <button id="filter-live" class="btn" data-mode="live" onclick="setFootballMode('live',this)">🔴 Live now</button>
+      <button id="filter-tomorrow" class="btn" data-mode="tomorrow" onclick="setFootballMode('tomorrow',this)">Tomorrow</button>
+    </div>
+    <div class="section-head"><h2 id="match-heading">Today's matches</h2><span class="muted" id="match-count"></span></div>
+    <section id="football-center">
+      <div id="football-feed" class="feed"><div class="muted">Loading football fixtures…</div></div>
+      <div class="pager" id="football-pager"></div>
+      <div class="muted" style="font-size:10px;margin-top:12px">Match schedules and scores · Times shown in Dakar time.</div>
+    </section>
+  </section>
+
+  <details class="panel compact-extra"><summary class="section-head"><h2 id="how-title">Make sense of every match</h2><span class="tag">Free guide · Open</span></summary>
+    <div class="section-head"><h2>Make sense of every match</h2><span class="tag">Free guide</span></div>
+    <div class="info-grid">
+      <article class="info-card"><h3>① Check recent form</h3><p>Look at recent results, goals scored and conceded, and home-versus-away performance.</p></article>
+      <article class="info-card"><h3>② Compare the context</h3><p>Consider the competition, match importance, team news and whether reliable data is available.</p></article>
+      <article class="info-card"><h3>③ Understand the risk</h3><p>A probability is an estimate, not a promise. Avoid bets when the evidence is weak or unclear.</p></article>
+    </div>
+  </details>
+
+  <details class="panel compact-extra"><summary class="section-head"><h2 id="faq-title">Frequently asked questions</h2><span class="tag">Help · Open</span></summary>
+    <div class="section-head"><h2>Frequently asked questions</h2></div>
+    <div class="faq-list">
+      <details><summary>Does MatchPulse guarantee winning bets?</summary><p>No. Football is uncertain. Analysis can help visitors understand available information, but it cannot guarantee a result or remove the risk of losing money.</p></details>
+      <details><summary>Where do fixtures and scores come from?</summary><p>Football fixtures and scores are retrieved from API-Football. Coverage and update frequency depend on the competition and the data provider's plan.</p></details>
+      <details><summary>What should I do if the information is incomplete?</summary><p>Do not guess. Check the latest team news and official match information, or wait until reliable information becomes available.</p></details>
+      <details><summary>Can I use MatchPulse without placing a bet?</summary><p>Yes. You can use the fixture lists, live scores and league tables simply to follow football.</p></details>
+    </div>
+  </section>
+
+  <section class="safe-note" aria-label="Responsible betting reminder">
+    <strong>Football first. Your wellbeing comes first too.</strong>
+    <p>MatchPulse is for information and entertainment, not a way to make income. Never chase losses, borrow to bet, or stake money needed for essentials. If betting feels difficult to control, take a break and seek support from someone you trust or a qualified local professional.</p>
+  </section>
+
+  </section>
+
+  <section id="predictions-view" class="hidden">
+    <div class="searchbar"><div class="searchbox"><input id="prediction-search" type="search" placeholder="Search predictions by team or league…" aria-label="Search predictions"></div></div>
+    <section class="stats" id="stats" aria-label="Prediction performance">
+      <div class="stat"><span>Total predictions</span><strong id="s-total">—</strong></div>
+      <div class="stat"><span>Win rate</span><strong id="s-rate">—</strong></div>
+      <div class="stat"><span>Wins</span><strong id="s-wins">—</strong></div>
+      <div class="stat"><span>Settled</span><strong id="s-settled">—</strong></div>
+    </section>
+    <div class="section-head"><h2>Latest predictions</h2><span class="muted" id="feed-count"></span></div>
+    <div id="feed" class="feed"><div class="panel">Loading predictions…</div></div>
+    <div class="pager" id="prediction-pager"></div>
+  </section>
+
+  <section id="standings-view" class="hidden">
+    <div class="panel">
+      <div class="section-head"><h2>League standings</h2></div>
+      <div class="row2" style="align-items:end"><div class="field"><label>Competition</label><select id="football-league"><option value="">Loading leagues…</option></select></div><div class="field"><button class="btn primary full" onclick="loadFootballStandings()">Show standings</button></div></div>
+      <div id="football-standings" class="feed"><div class="muted">Choose a competition to view its table.</div></div>
+    </div>
+  </section>
+
+  <section id="premium-view" class="hidden">
+    <div class="panel" style="max-width:680px">
+      <div class="eyebrow" style="color:var(--green);font-weight:850;font-size:10px;letter-spacing:.15em">MEMBERSHIP</div>
+      <h2 style="margin:5px 0 4px">Unlock premium analysis</h2>
+      <p>Choose a plan, pay with Wave or Orange Money, then submit your transaction reference for admin verification. Premium access is activated after manual verification.</p>
+      <div class="field"><label>Plan</label><select id="plan"><option value="monthly">Premium 1 month — 5,000 FCFA</option><option value="quarterly">Premium 3 months — 12,000 FCFA</option><option value="yearly">Premium 12 months — 40,000 FCFA</option></select></div>
+      <div class="field"><label>Payment method</label><select id="method" onchange="updatePaymentInstructions()"><option value="wave">Wave</option><option value="orange">Orange Money</option></select></div>
+      <div id="payment-instructions" class="notice">Loading payment details…</div>
+      <div class="row2"><div class="field"><label>Transaction ID</label><input id="tx" placeholder="Reference from payment SMS"></div><div class="field"><label>Payer phone (optional)</label><input id="payer" placeholder="+221…"></div></div>
+      <button class="btn primary full" onclick="upgrade()">Submit payment</button><div id="upgrade-msg"></div>
+    </div>
+  </section>
+
+  <section id="account-view" class="hidden">
+    <div class="panel" id="auth-panel" style="max-width:560px"><h3>Welcome to MatchPulse</h3><p>Create an account to start your 3-day trial and access member picks.</p><button class="btn primary" onclick="showAuth('signup')">Create free account</button><button class="btn" style="margin-left:7px" onclick="showAuth('login')">Sign in</button></div>
+    <div class="panel hidden" id="account-panel" style="max-width:560px"><h3>Your account</h3><div id="account-info" class="muted"></div><button class="btn" style="margin-top:12px" onclick="logout()">Sign out</button></div>
+    <div class="panel" style="max-width:560px"><h3>Responsible use</h3><p>Predictions are opinions, not guarantees. Sports betting involves risk. Only participate where legal and never stake money you cannot afford to lose.</p></div>
+  </section>
+
+</main>
+
+</div>
+
+
+<section id="auth-modal" class="panel hidden" style="max-width:520px;margin:22px auto"><div class="section-head"><h2 id="auth-title">Sign in</h2><button class="btn" onclick="hideAuth()">Close</button></div><div id="auth-fields"></div><div id="auth-msg"></div></section>
+<section id="admin" class="hidden" style="margin:25px 0">
+  <div class="section-head"><h2>Administration</h2><button class="btn" onclick="location.hash=''">Back to app</button></div>
+  <div id="admin-login" class="panel" style="max-width:450px"><h3>Admin sign in</h3><div class="field"><label>Admin password</label><input id="admin-password" type="password"></div><button class="btn primary" onclick="adminLogin()">Sign in</button><div id="admin-login-msg"></div></div>
+  <div id="admin-area" class="hidden"><div class="layout"><div class="panel"><h3>Publish a prediction</h3><div class="row2"><div class="field"><label>Sport</label><input id="p-sport" value="Football"></div><div class="field"><label>League / competition</label><input id="p-league" placeholder="Premier League"></div></div><div class="field"><label>Match / teams</label><input id="p-match" placeholder="Team A vs Team B"></div><div class="row2"><div class="field"><label>Prediction / pick</label><input id="p-pick" placeholder="Team A to win"></div><div class="field"><label>Kickoff date & time</label><input id="p-kickoff" type="datetime-local"></div></div><div class="row2"><div class="field"><label>Odds (optional)</label><input id="p-odds" type="number" step=".01"></div><div class="field"><label>Confidence %</label><input id="p-confidence" type="number" min="0" max="100" value="70"></div></div><div class="field"><label>Access level</label><select id="p-tier"><option value="premium">Premium</option><option value="free">Free</option></select></div><div class="field"><label>Analysis note</label><textarea id="p-note" rows="2"></textarea></div><button class="btn primary full" onclick="publishPrediction()">Publish prediction</button><div id="publish-msg"></div></div><div><div class="panel"><h3>Payment requests</h3><div id="requests" class="admin-list">Loading…</div></div><div class="panel"><h3>Members</h3><div id="users" class="admin-list">Loading…</div></div></div></div><div class="panel"><h3>Manage predictions</h3><div id="manage-predictions" class="admin-list">Loading…</div></div></div>
+</section>
+<div id="app-toast" class="notice hidden" role="status" aria-live="polite"></div>
+<div class="ad-slot" id="adsterra-bottom" aria-label="Sponsored advertisement">
+  <div class="ad-label">Sponsored</div>
+  <div id="container-b2ab14d48be63520f07bd397128e14da"></div>
+</div>
+<script>
+// Load the Adsterra unit only when the visitor scrolls near the bottom ad slot.
+// This prevents this page's ad tag from loading during the initial homepage view.
+(function(){
+  const slot=document.getElementById('adsterra-bottom');
+  if(!slot)return;
+  let loaded=false;
+  function loadBottomAd(){
+    if(loaded)return;
+    loaded=true;
+    const script=document.createElement('script');
+    script.async=true;
+    script.setAttribute('data-cfasync','false');
+    script.src='https://bauval.org/21/b2ab14d48be63520f07bd397128e14da';
+    document.body.appendChild(script);
+  }
+  if('IntersectionObserver' in window){
+    const observer=new IntersectionObserver(entries=>{
+      if(entries.some(entry=>entry.isIntersecting)){
+        loadBottomAd();
+        observer.disconnect();
+      }
+    },{rootMargin:'350px 0px'});
+    observer.observe(slot);
+  }else{
+    window.addEventListener('scroll',function(){
+      if(slot.getBoundingClientRect().top<window.innerHeight+350){
+        loadBottomAd();
+        window.removeEventListener('scroll',arguments.callee);
+      }
+    },{passive:true});
+  }
+})();
+</script>
+<footer class="footer"><span>© <span id="year"></span> MatchPulse · Football insights</span><span class="share-row"><span>Enjoying the football centre?</span><button class="btn" onclick="shareMatchPulse()">↗ Share MatchPulse</button></span></footer>
+</div><script>
+const $=id=>document.getElementById(id);let me=null,admin=false;
+async function api(path,body){
+  const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),15000);
+  try{
+    const r=await fetch('/api/'+path,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},credentials:'same-origin',body:body?JSON.stringify(body):undefined,signal:controller.signal});
+    let d={};try{d=await r.json()}catch{}
+    if(!r.ok)throw Error(d.error||`Request failed (${r.status})`);
+    return d;
+  }catch(e){if(e.name==='AbortError')throw Error('The server took too long to respond. Please try again.');throw e}
+  finally{clearTimeout(timer)}
+}
+function msg(id,text,bad=false){$(id).innerHTML='<div class="notice '+(bad?'error':'')+'">'+esc(text)+'</div>'}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+let paymentConfig=null;
+async function updatePaymentInstructions(){
+  const root=$('payment-instructions');
+  if(!root)return;
+  try{
+    if(!paymentConfig) paymentConfig=await api('config');
+    const method=$('method').value;
+    const number=(paymentConfig.payNumbers&&paymentConfig.payNumbers[method])||'';
+    const label=method==='wave'?'Wave':'Orange Money';
+    root.innerHTML=`Pay with <b>${esc(label)}</b> to <b>${esc(number||'Contact support')}</b>. Then enter the transaction reference from your payment confirmation. Premium is activated only after manual verification.`;
+  }catch(e){root.textContent='Payment details could not be loaded. Please refresh and try again.';}
+}
+function date(v){return v?new Date(v).toLocaleString(): 'Kickoff to be confirmed'}
+function footballDateOffset(days){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Dakar',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const values=Object.fromEntries(parts.map(p=>[p.type,p.value]));const d=new Date(Date.UTC(Number(values.year),Number(values.month)-1,Number(values.day)+days));return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`}
+let currentFootballMode='today',footballItems=[],footballPage=1;
+const PAGE_SIZE=8;
+const FEATURED_LEAGUE_IDS = new Set([2,3,848,39,140,135,78,61,13,45,143,253,307,6]);
+function renderFeaturedMatches(items){
+  const root=$('featured-feed'), rows=(items||[]).filter(x=>x&&x.fixture&&x.teams);
+  if(!rows.length){root.innerHTML='<div class="muted">No featured fixtures are currently available. Check again shortly or browse all matches below.</div>';return}
+  root.innerHTML=rows.map(x=>{
+    const f=x.fixture||{},t=x.teams||{},l=x.league||{},g=x.goals||{},st=f.status||{},home=t.home||{},away=t.away||{};
+    const live=['1H','HT','2H','ET','BT','P','LIVE'].includes(st.short);
+    const score=(g.home==null&&g.away==null)?'VS':`${g.home} - ${g.away}`;
+    const kickoff=f.date?new Date(f.date).toLocaleString('en-GB',{timeZone:'Africa/Dakar',weekday:'short',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'Kickoff TBC';
+    const venue=[f.venue&&f.venue.name,f.venue&&f.venue.city].filter(Boolean).join(' · ');
+    const major=FEATURED_LEAGUE_IDS.has(Number(l.id));
+    return `<article class="featured-card"><div class="matchtop"><span class="league">${esc(l.name||'Football')} · ${esc(l.country||'')}</span><span class="featured-priority">${major?'Featured competition':'Upcoming'}</span></div>
+      <div class="featured-teams"><div class="featured-team">${home.logo?`<img src="${esc(home.logo)}" alt="">`:''}${esc(home.name||'Home')}</div><div class="vs">${esc(score)}</div><div class="featured-team">${away.logo?`<img src="${esc(away.logo)}" alt="">`:''}${esc(away.name||'Away')}</div></div>
+      <div class="featured-meta"><span>${live?'<span class="featured-live">● LIVE</span>':esc(st.long||'Scheduled')}</span><span>${esc(kickoff)}</span></div>${venue?`<div class="featured-sub" style="margin-top:7px">📍 ${esc(venue)}</div>`:''}<button class="btn analysis-btn" onclick="openMatchAnalysis(${Number(f.id)||0})">View match analysis →</button></article>`;
+  }).join('');
+}
+async function loadFeaturedMatches(){
+  const root=$('featured-feed'),stamp=$('featured-updated');
+  if(root)root.innerHTML='<div class="muted">Finding important fixtures…</div>';
+  try{const data=await api('football/featured');renderFeaturedMatches(data.response||[]);if(stamp)stamp.textContent='Automatically selected from available upcoming fixtures · Times shown in Dakar time.';}
+  catch(e){if(root)root.innerHTML='<div class="muted">Top matches are temporarily unavailable. Browse today’s fixtures below.</div>'; }
+}
+function renderFootballFixtures(items){
+  footballPage=1;
+  footballItems=items||[];
+  const root=$('football-feed'),query=($('football-search')?.value||'').trim().toLowerCase();
+  const filtered=footballItems.filter(x=>{const t=x.teams||{},l=x.league||{};const hay=[t.home?.name,t.away?.name,l.name,l.country].join(' ').toLowerCase();return !query||hay.includes(query)});
+  $('match-count').textContent=filtered.length+' matches';
+  if(!filtered.length){root.innerHTML='<div class="panel muted" style="grid-column:1/-1">No matches found. Try another team, league or date.</div>'; $('football-pager').innerHTML=''; return}
+  const visible=filtered.slice(0,footballPage*PAGE_SIZE);
+  root.innerHTML=visible.map(x=>{const f=x.fixture||{},t=x.teams||{},g=x.goals||{},l=x.league||{},status=f.status||{};const home=t.home||{},away=t.away||{};const live=['1H','HT','2H','ET','BT','P','LIVE'].includes(status.short);const score=(g.home==null&&g.away==null)?'VS':`${g.home} - ${g.away}`;const kick=f.date?new Date(f.date).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'';return `<article class="match"><div class="matchtop"><span class="league">${esc(l.name||'Football')} · ${esc(l.country||'')}</span><span>${esc(kick)}</span></div><div class="teams"><div class="team">${home.logo?`<img src="${esc(home.logo)}" alt="" style="width:20px;height:20px;vertical-align:middle;object-fit:contain;margin-right:5px">`:''}${esc(home.name||'Home')}</div><div class="vs">${esc(score)}</div><div class="team">${away.logo?`<img src="${esc(away.logo)}" alt="" style="width:20px;height:20px;vertical-align:middle;object-fit:contain;margin-right:5px">`:''}${esc(away.name||'Away')}</div></div><div class="matchtop"><span>${esc(status.long||status.short||'Scheduled')}</span><span>${live?'<b style="color:var(--red)">● LIVE</b>':esc(l.round||'')}</span></div><button class="btn analysis-btn" onclick="openMatchAnalysis(${Number(f.id)||0})">View match analysis →</button></article>`}).join('');
+  $('football-pager').innerHTML=`<span class="muted">Showing ${visible.length} of ${filtered.length}</span>${visible.length<filtered.length?'<button class="btn" onclick="showMoreFootball()">Show more matches</button>':''}`;
+}
+function closeMatchAnalysis(){$('match-analysis').classList.add('hidden')}
+function analysisResultRows(rows){if(!rows||!rows.length)return '<div class="muted">Recent results are not available for this team.</div>';return '<div class="result-list">'+rows.map(x=>{const dt=x.date?new Date(x.date).toLocaleDateString('en-GB',{day:'2-digit',month:'short',timeZone:'Africa/Dakar'}):'';return `<div class="result-row"><span>${esc(dt)} · ${esc(x.home||'')} – ${esc(x.away||'')}</span><b>${esc(x.homeGoals)} - ${esc(x.awayGoals)}</b></div>`}).join('')+'</div>'}
+function formChips(rows,teamName){if(!rows||!rows.length)return '<span class="muted">No recent form data</span>';return rows.map(x=>{let result='D';if(x.winner==='home')result=x.home===teamName?'W':'L';if(x.winner==='away')result=x.away===teamName?'W':'L';return `<span class="form-chip ${result==='W'?'win':result==='L'?'loss':'draw'}" title="${esc(x.home)} ${esc(x.homeGoals)}-${esc(x.awayGoals)} ${esc(x.away)}">${result}</span>`}).join('')}
+async function openMatchAnalysis(fixtureId){if(!fixtureId)return;const panel=$('match-analysis'),content=$('analysis-content');panel.classList.remove('hidden');$('analysis-title').textContent='Loading match analysis…';$('analysis-subtitle').textContent='Checking available football data';content.innerHTML='<div class="muted">Loading recent form, head-to-head and goals information…</div>';panel.scrollIntoView({behavior:'smooth',block:'start'});try{const d=await api('football/analysis?fixture='+encodeURIComponent(fixtureId));const f=d.fixture||{},t=f.teams||{},home=t.home||{},away=t.away||{},h=d.home||{},a=d.away||{};const kickoff=f.fixture&&f.fixture.date?new Date(f.fixture.date).toLocaleString('en-GB',{timeZone:'Africa/Dakar'}):'Kickoff TBC';const goalBox=team=>`<div class="analysis-stat"><small>${esc(team.name)} · goals per match (last ${team.recent?.length||0})</small><strong>${team.goals&&team.goals.scored!=null?team.goals.scored:'—'} scored / ${team.goals&&team.goals.conceded!=null?team.goals.conceded:'—'} conceded</strong></div>`;const odds=(d.odds||[]).length?d.odds.map(book=>`<div class="panel" style="padding:10px;margin:8px 0"><b>${esc(book.bookmaker)}</b>${book.markets.map(m=>`<div style="margin-top:7px"><small class="muted">${esc(m.market)}</small><div>${m.outcomes.map(o=>`<span class="tag" style="display:inline-block;margin:3px">${esc(o.name)}: ${esc(o.odd)}</span>`).join('')}</div></div>`).join('')}</div>`).join(''):'<div class="muted">Odds are not available from the current API response or plan.</div>';content.innerHTML=`<div class="muted" style="margin-bottom:12px">${esc((f.league&&f.league.name)||'Football')} · ${esc(kickoff)} · Source: ${esc(d.source||'API-Football')}</div><div class="analysis-grid"><div class="analysis-stat"><small>${esc(h.name||home.name||'Home')} · recent form</small><div style="margin-top:7px">${formChips(h.recent,h.name||home.name)}</div></div><div class="analysis-stat"><small>${esc(a.name||away.name||'Away')} · recent form</small><div style="margin-top:7px">${formChips(a.recent,a.name||away.name)}</div></div>${goalBox(h)}${goalBox(a)}</div><h3 style="margin:18px 0 8px">Recent matches · ${esc(h.name||home.name||'Home')}</h3>${analysisResultRows(h.recent)}<h3 style="margin:18px 0 8px">Recent matches · ${esc(a.name||away.name||'Away')}</h3>${analysisResultRows(a.recent)}<h3 style="margin:18px 0 8px">Head-to-head · last meetings</h3>${analysisResultRows(d.h2h)}<h3 style="margin:18px 0 8px">Available odds</h3>${odds}<div class="notice" style="margin-top:14px">This is historical information, not a guaranteed prediction. Missing data is not estimated or invented. Updated: ${esc(new Date(d.updatedAt||Date.now()).toLocaleString())}.</div>`}catch(e){content.innerHTML=`<div class="notice error">Analysis unavailable: ${esc(e.message)}. You can still view the fixture and score above.</div>`;$('analysis-title').textContent='Match analysis';$('analysis-subtitle').textContent='Data temporarily unavailable';return}$('analysis-title').textContent=(home.name||'Home')+' vs '+(away.name||'Away');$('analysis-subtitle').textContent='Recent form · goals · head-to-head · odds when available'}
+function showMoreFootball(){footballPage++;renderFootballFixtures(footballItems);}
+function setFootballMode(mode,button){
+  currentFootballMode=mode;
+  document.querySelectorAll('#match-filters [data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));
+  $('match-heading').textContent=mode==='live'?'Live matches':mode==='tomorrow'?"Tomorrow's matches":"Today's matches";
+  loadFootball(mode);
+}
+async function loadFootball(mode='today'){
+  currentFootballMode=mode;
+  const root=$('football-feed'),status=$('football-status');root.innerHTML='<div class="muted">Loading matches…</div>';status.textContent='● UPDATING';
+  try{const path=mode==='live'?'football/live':'football/fixtures?date='+encodeURIComponent(footballDateOffset(mode==='tomorrow'?1:0));const data=await api(path);renderFootballFixtures(data.response||[]);status.textContent='● FOOTBALL CENTRE'}
+  catch(e){root.innerHTML='<div class="panel muted">Match data is temporarily unavailable. Please try again shortly.</div>';status.textContent='● READY'}
+}
+async function loadFootballLeagues(){
+  const select=$('football-league');
+  try{const data=await api('football/leagues');const options=(data.response||[]).map(x=>{const l=x.league||{},season=(x.seasons||[]).filter(y=>y.current).slice(-1)[0]||(x.seasons||[]).slice(-1)[0];return season&&l.id?{value:`${l.id}|${season.year}`,label:`${l.name||'League'}${x.country&&x.country.name?' · '+x.country.name:''} (${season.year})`}:null}).filter(Boolean);select.innerHTML='<option value="">Select a competition</option>'+options.map(o=>`<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('');select.dataset.loaded='true';if(!options.length){select.innerHTML='<option value="">No current leagues available</option>';return;}select.value=options[0].value;await loadFootballStandings();}
+  catch(e){select.innerHTML='<option value="">Competitions are temporarily unavailable</option>';select.dataset.loaded='true';$('football-standings').innerHTML='<div class="notice error">'+esc(e.message)+'</div>';}
+}
+async function loadFootballStandings(){
+  const value=$('football-league').value,root=$('football-standings');
+  if(!value){root.innerHTML='<div class="muted">Select a competition first.</div>';return}
+  const [league,season]=value.split('|');root.innerHTML='<div class="muted">Loading table…</div>';
+  try{const data=await api(`football/standings?league=${encodeURIComponent(league)}&season=${encodeURIComponent(season)}`);const groups=data.response||[];const tables=groups.flatMap(x=>(x.league&&x.league.standings)||[]);if(!tables.length){root.innerHTML='<div class="muted">No standings available for this competition.</div>';return}root.innerHTML=tables.map(rows=>`<div class="panel" style="padding:10px"><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr><th style="text-align:left;padding:7px">#</th><th style="text-align:left;padding:7px">Team</th><th>MP</th><th>GD</th><th>Pts</th></tr></thead><tbody>${rows.map(r=>`<tr style="border-top:1px solid var(--line)"><td style="padding:7px">${esc(r.rank)}</td><td style="padding:7px">${r.team&&r.team.logo?`<img src="${esc(r.team.logo)}" alt="" style="width:17px;height:17px;vertical-align:middle;object-fit:contain"> `:''}${esc(r.team&&r.team.name||'')}</td><td style="text-align:center">${esc(r.all&&r.all.played)}</td><td style="text-align:center">${esc(r.goalsDiff)}</td><td style="text-align:center;font-weight:800">${esc(r.points)}</td></tr>`).join('')}</tbody></table></div></div>`).join('')}
+  catch(e){root.innerHTML='<div class="notice error">'+esc(e.message)+'</div>'}
+}
+async function load(){
+  const results=await Promise.allSettled([api('stats'),api('predictions'),api('me')]);
+  const [st,pr,m]=results;
+  if(st.status==='fulfilled'){
+    $('s-total').textContent=st.value.total??'—';$('s-rate').textContent=st.value.rate==null?'—':st.value.rate+'%';
+    $('s-wins').textContent=st.value.wins??'—';$('s-settled').textContent=st.value.settled??'—';
+  }
+  if(pr.status==='fulfilled')renderFeed(pr.value.predictions||[]);
+  else $('feed').innerHTML='<div class="notice error">Pronostics indisponibles : '+esc(pr.reason.message)+'</div>';
+  if(m.status==='fulfilled'){me=m.value.user;admin=m.value.admin;renderAccount();if(location.hash==='#admin')showAdmin()}
+  else if(m.status==='rejected')console.warn('Account status unavailable:',m.reason);
+}
+function renderAccount(){if(me){$('auth-panel').classList.add('hidden');$('account-panel').classList.remove('hidden');$('account-info').innerHTML='<b>'+esc(me.name)+'</b><br>'+esc(me.phone)+'<br>Status: <b>'+esc(me.status)+'</b>'+(me.status==='trial'?'<br>Trial active':'')}else{$('auth-panel').classList.remove('hidden');$('account-panel').classList.add('hidden')}}
+let predictionItems=[],predictionPage=1;
+function predictionCard(p){return `<article class="match"><div class="matchtop"><span class="league">${esc(p.sport)} ${p.league?'· '+esc(p.league):''}</span><span>${esc(date(p.kickoff))}</span></div><div class="teams"><div class="team" style="grid-column:1/-1">${esc(p.match)}</div></div><div class="pickrow"><div><div class="muted" style="font-size:10px">PREDICTION</div><div class="pick">${p.locked?'🔒 Premium pick':esc(p.pick||'Pick hidden')}</div></div><div style="text-align:right"><span class="tag ${p.result==='win'?'win':p.result==='loss'?'loss':p.locked?'lock':''}">${esc((p.result||'pending').toUpperCase())}</span><div class="muted" style="font-size:10px;margin-top:5px">${p.odds?'Odds '+esc(p.odds):''} ${p.confidence?'· '+esc(p.confidence)+'% confidence':''}</div></div></div>${p.note&&!p.locked?'<p>'+esc(p.note)+'</p>':''}</article>`}
+function renderFeed(items){
+  predictionPage=1;
+  predictionItems=items||[];
+  renderPredictionPage();
+}
+function renderPredictionPage(){
+  const q=($('prediction-search')?.value||'').trim().toLowerCase();
+  const filtered=predictionItems.filter(p=>[p.match,p.league,p.sport,p.pick].join(' ').toLowerCase().includes(q));
+  $('feed-count').textContent=filtered.length+' predictions';
+  const visible=filtered.slice(0,predictionPage*PAGE_SIZE);
+  $('feed').innerHTML=filtered.length?visible.map(predictionCard).join(''):'<div class="panel muted" style="grid-column:1/-1">No predictions match your search.</div>';
+  $('prediction-pager').innerHTML=filtered.length?`<span class="muted">Showing ${visible.length} of ${filtered.length}</span>${visible.length<filtered.length?'<button class="btn" onclick="showMorePredictions()">Show more predictions</button>':''}`:'';
+}
+function showMorePredictions(){predictionPage++;renderPredictionPage();}
+function showView(view){
+  const views={matches:'matches-view',predictions:'predictions-view',standings:'standings-view',premium:'premium-view',account:'account-view'};
+  if(!Object.prototype.hasOwnProperty.call(views,view)) view='matches';
+  currentView=view;
+  // Set both the class and the native hidden property so every view is mutually exclusive.
+  // The guide/FAQ/responsible-use blocks are children of matches-view and follow it automatically.
+  Object.entries(views).forEach(([key,id])=>{
+    const panel=$(id); if(!panel)return;
+    const hidden=key!==view;
+    panel.classList.toggle('hidden',hidden);
+    panel.hidden=hidden;
+    panel.setAttribute('aria-hidden',String(hidden));
+  });
+  const status=$('football-status');
+  if(status){status.classList.toggle('hidden',view!=='matches');status.hidden=view!=='matches';}
+  document.querySelectorAll('.app-nav [data-view]').forEach(b=>{
+    const active=b.dataset.view===view;
+    b.classList.toggle('active',active);
+    b.setAttribute('aria-current',active?'page':'false');
+  });
+  const titles={matches:['Find your match','Live scores, today’s fixtures and upcoming games — all in one place.'],predictions:['Today’s predictions','Clear picks, confidence levels and transparent results.'],standings:['League standings','Check the table for your favourite competition.'],premium:['Premium membership','Get access to member-only match analysis.'],account:['Your account','Manage your MatchPulse membership.']};
+  $('page-title').textContent=titles[view][0];$('page-subtitle').textContent=titles[view][1];applyViewLanguage(view);
+  if(view==='predictions') refreshPredictions();
+  if(view==='standings'&&!$('football-league').dataset.loaded)loadFootballLeagues();
+  if(view==='premium')updatePaymentInstructions();
+  if(view==='account')renderAccount();
+}
+async function refreshPredictions(){
+  const root=$('feed'); if(root)root.innerHTML='<div class="panel muted">Loading predictions…</div>';
+  try{const data=await api('predictions');renderFeed(data.predictions||[]);}
+  catch(e){if(root)root.innerHTML='<div class="notice error">Predictions could not be loaded: '+esc(e.message)+'</div>';}
+}
+function showAuth(mode){$('auth-modal').classList.remove('hidden');$('auth-title').textContent=mode==='signup'?'Create your account':'Member sign in';$('auth-fields').innerHTML=(mode==='signup'?'<div class="field"><label>Full name</label><input id="a-name"></div>':'')+'<div class="field"><label>Phone number</label><input id="a-phone" placeholder="+221…"></div><div class="field"><label>Password (minimum 6 characters)</label><input id="a-password" type="password"></div><button class="btn primary full" onclick="authSubmit(\''+mode+'\')">'+(mode==='signup'?'Create account':'Sign in')+'</button>';$('auth-msg').innerHTML=''}
+function hideAuth(){$('auth-modal').classList.add('hidden')}
+async function authSubmit(mode){try{const b={phone:$('a-phone').value,password:$('a-password').value};if(mode==='signup')b.name=$('a-name').value;await api(mode,b);hideAuth();await load()}catch(e){msg('auth-msg',e.message,true)}}
+async function logout(){await api('logout',{});me=null;await load()}
+async function upgrade(){try{if(!me){showAuth('login');throw Error('Please sign in first.')}const d=await api('upgrade',{plan:$('plan').value,method:$('method').value,txRef:$('tx').value,payerPhone:$('payer').value});msg('upgrade-msg','Request submitted. Contact WhatsApp to confirm payment: +221 70 758 94 47.');const text=encodeURIComponent('Hello, I submitted a Team Prediction premium payment. Transaction: '+d.request.txRef);window.open('https://wa.me/221707589447?text='+text,'_blank')}catch(e){msg('upgrade-msg',e.message,true)}}
+function showAdmin(){ $('admin').classList.remove('hidden');if(admin){$('admin-login').classList.add('hidden');$('admin-area').classList.remove('hidden');loadAdmin()}else{$('admin-login').classList.remove('hidden');$('admin-area').classList.add('hidden')} }
+async function adminLogin(){try{await api('admin/login',{password:$('admin-password').value});admin=true;showAdmin()}catch(e){msg('admin-login-msg',e.message,true)}}
+async function loadAdmin(){try{const [rq,us,pr]=await Promise.all([api('admin/requests'),api('admin/users'),api('predictions')]);$('requests').innerHTML=rq.requests.length?rq.requests.map(q=>`<div class="admin-item"><b>${esc(q.name)}</b> · ${esc(q.amount)} FCFA<br><small>${esc(q.method)} · ${esc(q.txRef)} · ${esc(q.status)}</small>${q.status==='pending'?`<div class="admin-actions"><button class="btn primary" onclick="handleRequest('${q.id}','approve')">Approve</button><button class="btn danger" onclick="handleRequest('${q.id}','reject')">Reject</button></div>`:''}</div>`).join(''):'<span class="muted">No payment requests.</span>';$('users').innerHTML=us.users.length?us.users.map(u=>`<div class="admin-item"><b>${esc(u.name)}</b><br><small>${esc(u.phone)} · ${esc(u.status)}</small></div>`).join(''):'<span class="muted">No members yet.</span>';$('manage-predictions').innerHTML=pr.predictions.map(p=>`<div class="admin-item"><b>${esc(p.match)}</b> · ${esc(p.pick||'Premium pick hidden')}<br><small>${esc(p.result)} · ${esc(p.tier)}</small><div class="admin-actions"><button class="btn" onclick="settle('${p.id}','win')">Win</button><button class="btn" onclick="settle('${p.id}','loss')">Loss</button><button class="btn" onclick="settle('${p.id}','void')">Void</button><button class="btn" onclick="settle('${p.id}','pending')">Pending</button><button class="btn danger" onclick="deletePrediction('${p.id}')">Delete</button></div></div>`).join('')||'<span class="muted">No predictions yet.</span>'}catch(e){console.error(e)}}
+async function publishPrediction(){try{await api('admin/prediction',{sport:$('p-sport').value,league:$('p-league').value,match:$('p-match').value,pick:$('p-pick').value,kickoff:$('p-kickoff').value,odds:$('p-odds').value,confidence:$('p-confidence').value,tier:$('p-tier').value,note:$('p-note').value});msg('publish-msg','Prediction published.');$('p-match').value='';$('p-pick').value='';await load();await loadAdmin()}catch(e){msg('publish-msg',e.message,true)}}
+async function handleRequest(id,action){try{await api('admin/'+action,{id});await loadAdmin()}catch(e){alert(e.message)}}
+async function settle(id,result){try{await api('admin/settle',{id,result});await load();await loadAdmin()}catch(e){alert(e.message)}}
+async function deletePrediction(id){if(!confirm('Delete this prediction?'))return;try{await api('admin/delete-prediction',{id});await load();await loadAdmin()}catch(e){alert(e.message)}}
+async function shareMatchPulse(){
+  const shareData={title:'MatchPulse',text:'Follow football fixtures, live scores and match insights on MatchPulse.',url:window.location.origin};
+  try{
+    if(navigator.share){await navigator.share(shareData);return}
+    if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(shareData.url);alert('MatchPulse link copied. Share it with a friend!');return}
+    window.prompt('Copy the MatchPulse link:',shareData.url);
+  }catch(e){if(e&&e.name!=='AbortError')window.prompt('Copy the MatchPulse link:',shareData.url)}
+}
+
+const MATCHPULSE_I18N = {
+ en:{signIn:'Sign in',join:'Join free',admin:'Admin',share:'↗ Share',matches:'⚽ Matches',predictions:'✦ Predictions',standings:'▤ Standings',premium:'♛ Premium',account:'◉ Account',
+ titleMatches:'Today’s football',subMatches:'Live scores and today’s fixtures, organized in one clear view.',
+ titlePredictions:'Today’s predictions',subPredictions:'Clear picks, confidence levels and transparent results.',
+ titleStandings:'League standings',subStandings:'Check the table for your favourite competition.',
+ titlePremium:'Premium membership',subPremium:'Get access to member-only match analysis.',titleAccount:'Your account',subAccount:'Manage your MatchPulse membership.',
+ today:'Today',live:'🔴 Live now',tomorrow:'Tomorrow',search:'Search a team, league or country…',centre:'● FOOTBALL CENTRE',
+ featured:'⭐ Top matches today',featuredSub:'The most relevant matches scheduled for today.',update:'↻ Update',
+ trust1:'Real football fixtures',trust1s:'Verified match data',trust2:'Dakar local time',trust2s:'Clear kickoff information',trust3:'Honest analysis',trust3s:'No guaranteed-win claims',
+ how:'Make sense of every match',faq:'Frequently asked questions',responsible:'Football first. Your wellbeing comes first too.',
+ responsibleText:'MatchPulse is for information and entertainment, not a way to make income. Never chase losses, borrow to bet, or stake money needed for essentials. Take a break if betting feels difficult to control.',sponsored:'Sponsored'},
+ fr:{signIn:'Connexion',join:'Créer un compte',admin:'Admin',share:'↗ Partager',matches:'⚽ Matchs',predictions:'✦ Pronostics',standings:'▤ Classements',premium:'♛ Premium',account:'◉ Compte',
+ titleMatches:'Football aujourd’hui',subMatches:'Scores en direct et matchs du jour, réunis dans une vue claire.',
+ titlePredictions:'Pronostics du jour',subPredictions:'Sélections claires, niveaux de confiance et résultats transparents.',
+ titleStandings:'Classements des championnats',subStandings:'Consultez le classement de votre compétition préférée.',
+ titlePremium:'Abonnement Premium',subPremium:'Accédez aux analyses réservées aux membres.',titleAccount:'Votre compte',subAccount:'Gérez votre abonnement MatchPulse.',
+ today:'Aujourd’hui',live:'🔴 En direct',tomorrow:'Demain',search:'Rechercher une équipe, une ligue ou un pays…',centre:'● CENTRE FOOTBALL',
+ featured:'⭐ Matchs importants',featuredSub:'Grandes compétitions et prochaines rencontres sélectionnées automatiquement.',update:'↻ Mettre à jour',
+ trust1:'Calendrier des matchs',trust1s:'Données API-Football',trust2:'Heure locale de Dakar',trust2s:'Horaires clairement indiqués',trust3:'Analyse transparente',trust3s:'Aucune victoire garantie',
+ how:'Comprendre chaque match',faq:'Questions fréquentes',responsible:'Le football avant tout. Votre bien-être aussi.',
+ responsibleText:'MatchPulse fournit des informations et du divertissement, pas un moyen de gagner sa vie. Ne cherchez jamais à récupérer vos pertes, n’empruntez pas pour parier et ne misez pas l’argent nécessaire à vos besoins essentiels. Faites une pause si nécessaire.',sponsored:'Publicité'}
+};
+let matchPulseLanguage = localStorage.getItem('matchpulse-language') || 'en';
+let currentView = 'matches';
+function setLanguage(lang) {
+ matchPulseLanguage = lang === 'fr' ? 'fr' : 'en';
+ localStorage.setItem('matchpulse-language', matchPulseLanguage);
+ document.documentElement.lang = matchPulseLanguage;
+ document.getElementById('lang-en').classList.toggle('active',matchPulseLanguage==='en');
+ document.getElementById('lang-fr').classList.toggle('active',matchPulseLanguage==='fr');
+ const t=MATCHPULSE_I18N[matchPulseLanguage], put=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
+ put('nav-matches',t.matches);put('nav-predictions',t.predictions);put('nav-standings',t.standings);put('nav-premium',t.premium);put('nav-account',t.account);
+ put('filter-today',t.today);put('filter-live',t.live);put('filter-tomorrow',t.tomorrow);put('football-status',t.centre);
+ put('featured-title',t.featured);put('how-title',t.how);put('faq-title',t.faq);
+ const search=document.getElementById('football-search');if(search)search.placeholder=t.search;
+ const fs=document.querySelector('.featured-sub');if(fs)fs.textContent=t.featuredSub;
+ const fu=document.querySelector('.featured-heading button');if(fu)fu.textContent=t.update;
+ const trust=document.querySelectorAll('.trust-item');[[t.trust1,t.trust1s],[t.trust2,t.trust2s],[t.trust3,t.trust3s]].forEach((a,i)=>{if(trust[i]){trust[i].querySelector('strong').textContent=a[0];trust[i].querySelector('small').textContent=a[1];}});
+ const safe=document.querySelector('.safe-note');if(safe){safe.querySelector('strong').textContent=t.responsible;safe.querySelector('p').textContent=t.responsibleText;}
+ const ad=document.querySelector('.ad-sidebar .ad-label');if(ad)ad.textContent=t.sponsored;
+ const share=document.querySelector('.top .nav button[onclick="shareMatchPulse()"]');if(share)share.textContent=t.share;
+ const sign=document.querySelector('.top .nav button:nth-child(2)');if(sign)sign.textContent=t.signIn;
+ const join=document.querySelector('.top .nav button:nth-child(3)');if(join)join.textContent=t.join;
+ const adminBtn=document.querySelector('.top .nav button:nth-child(4)');if(adminBtn)adminBtn.textContent=t.admin;
+ applyViewLanguage(currentView);
+}
+function applyViewLanguage(view){
+ const t=MATCHPULSE_I18N[matchPulseLanguage];
+ const keys={matches:['titleMatches','subMatches'],predictions:['titlePredictions','subPredictions'],standings:['titleStandings','subStandings'],premium:['titlePremium','subPremium'],account:['titleAccount','subAccount']};
+ if(keys[view]){document.getElementById('page-title').textContent=t[keys[view][0]];document.getElementById('page-subtitle').textContent=t[keys[view][1]];}
+}
+
+
+document.querySelectorAll('.app-nav [data-view]').forEach(button=>{
+  button.addEventListener('click',()=>showView(button.dataset.view));
+});
+window.addEventListener('error',event=>{
+  const toast=$('app-toast');
+  if(toast){toast.textContent='A page error occurred. Refresh the page; if it continues, send support the browser console message.';toast.classList.remove('hidden','error');}
+  console.error('MatchPulse browser error:',event.message,event.filename,event.lineno);
+});
+window.addEventListener('unhandledrejection',event=>{
+  console.error('MatchPulse async error:',event.reason);
+});
+
+
+document.querySelectorAll('.app-nav [data-view]').forEach(button=>{
+  button.addEventListener('click',()=>showView(button.dataset.view));
+});
+window.addEventListener('error',event=>{
+  const toast=$('app-toast');
+  if(toast){toast.textContent='A page error occurred. Refresh the page; if it continues, send support the browser console message.';toast.classList.remove('hidden','error');}
+  console.error('MatchPulse browser error:',event.message,event.filename,event.lineno);
+});
+window.addEventListener('unhandledrejection',event=>{
+  console.error('MatchPulse async error:',event.reason);
+});
+
+
+Object.assign(window,{showView,setFootballMode,loadFootball,loadFootballStandings,showAuth,hideAuth,logout,upgrade,adminLogin,publishPrediction,shareMatchPulse,setLanguage,closeMatchAnalysis,openMatchAnalysis,showMoreFootball,showMorePredictions});
+
+$('year').textContent=new Date().getFullYear();
+showView('matches');
+setLanguage(matchPulseLanguage);
+$('football-search').addEventListener('input',()=>renderFootballFixtures(footballItems));
+$('prediction-search').addEventListener('input',()=>renderFeed(predictionItems));
+updatePaymentInstructions();loadFootball('today');load();
+if(location.hash==='#admin'){document.getElementById('content-layout').classList.add('hidden');document.querySelector('.app-nav').classList.add('hidden');showAdmin()}window.addEventListener('hashchange',()=>{if(location.hash==='#admin'){document.getElementById('content-layout').classList.add('hidden');document.querySelector('.app-nav').classList.add('hidden');showAdmin()}else{$('admin').classList.add('hidden');document.getElementById('content-layout').classList.remove('hidden');document.querySelector('.app-nav').classList.remove('hidden')}});
+</script></body></html>
