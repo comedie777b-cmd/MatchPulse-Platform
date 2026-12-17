@@ -64,16 +64,14 @@ async function sportApi(endpoint, ttl = 60 * 1000) {
 }
 
 
-const API_FOOTBALL_KEY = process.env.API_FOOTBALL_KEY || '';
 const FOOTBALL_DATA_KEY = process.env.FOOTBALL_DATA_KEY || '';
-const API_FOOTBALL_BASE = 'https://v3.football.api-sports.io';
 const FOOTBALL_DATA_BASE = 'https://api.football-data.org/v4';
 const providerCooldown = new Map();
 
 function providerOrder() {
-  const configured = String(process.env.FOOTBALL_PROVIDER_ORDER || 'sportapi,api-football,football-data')
+  const configured = String(process.env.FOOTBALL_PROVIDER_ORDER || 'sportapi,football-data')
     .split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
-  return configured.filter((x, i) => ['sportapi','api-football','football-data'].includes(x) && configured.indexOf(x) === i);
+  return configured.filter((x, i) => ['sportapi','football-data'].includes(x) && configured.indexOf(x) === i);
 }
 
 async function cachedProviderFetch(cacheKey, ttl, request) {
@@ -92,27 +90,6 @@ async function cachedProviderFetch(cacheKey, ttl, request) {
   } finally {
     clearTimeout(timeout);
   }
-}
-
-async function apiFootball(endpoint, params = {}, ttl = 60 * 1000) {
-  if (!API_FOOTBALL_KEY) throw new Error('API_FOOTBALL_KEY is not configured.');
-  const query = new URLSearchParams();
-  for (const [key, value] of Object.entries(params)) {
-    if (value !== undefined && value !== null && String(value).trim() !== '') query.set(key, String(value));
-  }
-  const url = API_FOOTBALL_BASE + '/' + endpoint + (query.size ? '?' + query.toString() : '');
-  return cachedProviderFetch(url, ttl, async signal => {
-    const response = await fetch(url, { headers: { 'x-apisports-key': API_FOOTBALL_KEY, 'Accept': 'application/json' }, signal });
-    let data = {};
-    try { data = await response.json(); } catch {}
-    const errors = data.errors && (Array.isArray(data.errors) ? data.errors.length : Object.keys(data.errors).length);
-    if (!response.ok || errors) {
-      const err = new Error('API-Football: ' + (errors ? JSON.stringify(data.errors) : data.message || 'HTTP ' + response.status));
-      err.statusCode = response.status === 429 ? 429 : 502;
-      throw err;
-    }
-    return data;
-  });
 }
 
 async function footballData(endpoint, params = {}, ttl = 60 * 1000) {
@@ -158,7 +135,7 @@ function normalizeFootballDataMatch(m) {
 }
 
 function providerAvailable(name) {
-  return name === 'sportapi' ? !!SPORTAPI_KEY : name === 'api-football' ? !!API_FOOTBALL_KEY : name === 'football-data' ? !!FOOTBALL_DATA_KEY : false;
+  return name === 'sportapi' ? !!SPORTAPI_KEY : name === 'football-data' ? !!FOOTBALL_DATA_KEY : false;
 }
 
 async function withFootballFallback(task, ttl = 60 * 1000) {
@@ -176,7 +153,7 @@ async function withFootballFallback(task, ttl = 60 * 1000) {
       if (err.statusCode === 429 || err.statusCode >= 500 || !err.statusCode) providerCooldown.set(provider, Date.now() + 30 * 1000);
     }
   }
-  const err = new Error(errors.length ? 'All configured football providers failed. ' + errors.join(' | ') : 'No football API key is configured. Add SPORTAPI_KEY, API_FOOTBALL_KEY or FOOTBALL_DATA_KEY in Render Environment.');
+  const err = new Error(errors.length ? 'All configured football providers failed. ' + errors.join(' | ') : 'No football API key is configured. Add SPORTAPI_KEY or FOOTBALL_DATA_KEY in Render Environment.');
   err.statusCode = errors.some(x => /429/.test(x)) ? 429 : 503;
   throw err;
 }
@@ -186,10 +163,6 @@ async function getFixturesForDate(date, ttl = 60 * 1000) {
     if (provider === 'sportapi') {
       const data = await sportApi('/fixtures/date/' + date, ttl);
       return { response:(data.data || []).map(normalizeFixture), success:true, date };
-    }
-    if (provider === 'api-football') {
-      const data = await apiFootball('fixtures', { date, timezone:'Africa/Dakar' }, ttl);
-      return { ...data, response:(data.response || []).map(x => x) };
     }
     const data = await footballData('/matches', { dateFrom:date, dateTo:date }, ttl);
     return { response:(data.matches || []).map(normalizeFootballDataMatch), resultSet:data.resultSet || {}, date };
@@ -203,10 +176,6 @@ async function getLeagues(search = '') {
       const term = search.toLowerCase();
       const rows = (data.data || []).filter(x => !term || (x.name + ' ' + x.zone).toLowerCase().includes(term));
       return { response:rows.map(x => ({ league:{ id:x.id, name:x.name, country:{ name:x.zone || '' } }, seasons:[{ year:new Date().getUTCFullYear() }] })) };
-    }
-    if (provider === 'api-football') {
-      const data = await apiFootball('leagues', search ? { search } : { current:'true' }, 6 * 60 * 60 * 1000);
-      return { response:data.response || [] };
     }
     const data = await footballData('/competitions', {}, 6 * 60 * 60 * 1000);
     const term = search.toLowerCase();
@@ -222,10 +191,6 @@ async function getStandings(league, season) {
       const table = rows.map(x => ({ rank:x.position, team:{ name:x.team && x.team.name, logo:x.team && x.team.logo ? 'https://sportapi.ai/api/teams/' + x.team.id + '/logo' : null }, all:{ played:x.played }, goalsDiff:x.goal_difference, points:x.points }));
       const groups = (data.groups || []).map(group => (group.data || group.rows || []).map(x => ({ rank:x.position, team:{ name:x.team && x.team.name, logo:x.team && x.team.id ? 'https://sportapi.ai/api/teams/' + x.team.id + '/logo' : null }, all:{ played:x.played }, goalsDiff:x.goal_difference, points:x.points })));
       return { response:[{ league:{ name:data.league && data.league.name, standings:groups.length ? groups : (table.length ? [table] : []) } }], season:data.season };
-    }
-    if (provider === 'api-football') {
-      const data = await apiFootball('standings', { league, season:season || new Date().getUTCFullYear() }, 30 * 60 * 1000);
-      return { response:data.response || [] };
     }
     const data = await footballData('/competitions/' + encodeURIComponent(league) + '/standings', {}, 30 * 60 * 1000);
     return { response:[{ league:{ name:data.competition && data.competition.name, standings:(data.standings || []).map(group => (group.table || []).map(row => ({ rank:row.position, team:{ name:row.team && row.team.name, logo:row.team && row.team.crest || null }, all:{ played:row.playedGames }, goalsDiff:row.goalDifference, points:row.points }))) } }] };
@@ -482,7 +447,7 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
-  if (req.method === 'GET' && url.pathname === '/health') return send(res, 200, { ok: true, service: 'matchpulse', database: 'connected', footballProviders: { sportapi:!!SPORTAPI_KEY, apiFootball:!!API_FOOTBALL_KEY, footballData:!!FOOTBALL_DATA_KEY } });
+  if (req.method === 'GET' && url.pathname === '/health') return send(res, 200, { ok: true, service: 'matchpulse', database: 'connected', footballProviders: { sportapi:!!SPORTAPI_KEY, footballData:!!FOOTBALL_DATA_KEY } });
   const ip = req.socket.remoteAddress;
   try {
     if (url.pathname.startsWith('/api/')) {
@@ -720,7 +685,7 @@ const server = http.createServer(async (req, res) => {
     await pool.query('SELECT 1');
     server.listen(PORT, () => {
       console.log('SportPredict running on port ' + PORT + ' with Neon PostgreSQL');
-      console.log('Football providers: ' + JSON.stringify({ sportapi:!!SPORTAPI_KEY, apiFootball:!!API_FOOTBALL_KEY, footballData:!!FOOTBALL_DATA_KEY, order:providerOrder() }));
+      console.log('Football providers: ' + JSON.stringify({ sportapi:!!SPORTAPI_KEY, footballData:!!FOOTBALL_DATA_KEY, order:providerOrder() }));
       if (!ADMIN_PASSWORD) console.log('WARNING: ADMIN_PASSWORD is not set; admin login is disabled.');
     });
   } catch (err) {
