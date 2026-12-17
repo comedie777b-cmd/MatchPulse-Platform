@@ -71,8 +71,8 @@ const normalizeFixture = row => {
   return {
     fixture: { id: row.id, date: kickoff, status: { short, long: status, elapsed: row.minute || null }, venue: null },
     teams: {
-      home: { id: row.home_id, name: row.home_team || 'Home', logo: row.home_logo || null, winner: row.winner === 'home' },
-      away: { id: row.away_id, name: row.away_team || 'Away', logo: row.away_logo || null, winner: row.winner === 'away' }
+      home: { id: row.home_id, name: row.home_team || 'Home', logo: null, winner: row.winner === 'home' },
+      away: { id: row.away_id, name: row.away_team || 'Away', logo: null, winner: row.winner === 'away' }
     },
     goals: { home: row.home_score ?? null, away: row.away_score ?? null },
     league: { id: row.league_id, name: row.league_name || 'Football', country: row.league_zone || row.league_geo || '' },
@@ -404,15 +404,15 @@ const server = http.createServer(async (req, res) => {
             const homeRecent = finishedRows(homeTeamRes).map(compact);
             const awayRecent = finishedRows(awayTeamRes).map(compact);
             const h2hRows = h2hRes.status === 'fulfilled' ? (h2hRes.value.data || []).filter(x=>isFinishedStatus(x.status)).slice(0,5).map(compact) : [];
-            const averages = rows => {
+            const averages = (rows, teamName) => {
               if (!rows.length) return { scored:null, conceded:null };
               const scored=rows.reduce((n,x)=>n+Number(x.homeGoals||0)+Number(x.awayGoals||0),0);
-              const homeName=rawFixture.home_team;
-              const teamScored=rows.reduce((n,x)=>n+Number(x.home===homeName?x.homeGoals:x.awayGoals),0);
-              const teamConceded=rows.reduce((n,x)=>n+Number(x.home===homeName?x.awayGoals:x.homeGoals),0);
+              const selectedTeam=teamName;
+              const teamScored=rows.reduce((n,x)=>n+Number(x.home===selectedTeam?x.homeGoals:x.awayGoals),0);
+              const teamConceded=rows.reduce((n,x)=>n+Number(x.home===selectedTeam?x.awayGoals:x.homeGoals),0);
               return { scored:Math.round(teamScored/rows.length*100)/100, conceded:Math.round(teamConceded/rows.length*100)/100, totalGoals:Math.round(scored/rows.length*100)/100 };
             };
-            const homeGoals=averages(homeRecent), awayGoals=averages(awayRecent);
+            const homeGoals=averages(homeRecent, rawFixture.home_team), awayGoals=averages(awayRecent, rawFixture.away_team);
             const expectedHome=homeGoals.scored==null||awayGoals.conceded==null?null:(homeGoals.scored+awayGoals.conceded)/2;
             const expectedAway=awayGoals.scored==null||homeGoals.conceded==null?null:(awayGoals.scored+homeGoals.conceded)/2;
             const expectedTotal=expectedHome==null||expectedAway==null?null:Math.round((expectedHome+expectedAway)*100)/100;
