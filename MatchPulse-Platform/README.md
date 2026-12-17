@@ -7,7 +7,7 @@ Football fixtures, live scores, match analysis, predictions and membership manag
 - Node.js 20+
 - Native Node HTTP server
 - PostgreSQL (Neon supported) via `pg`
-- Multi-provider football data: SportAPI (primary), API-Football and football-data.org (automatic fallback for fixtures, live scores, leagues and standings)
+- Multi-provider football data: SportAPI (primary) and football-data.org (automatic fallback for fixtures, live scores, leagues and standings)
 - Static browser application served from `public/index.html`
 
 ## Authentication architecture
@@ -66,9 +66,8 @@ Football fixtures, live scores, match analysis, predictions and membership manag
 - `DATABASE_URL`: Neon/PostgreSQL connection string
 - `ADMIN_PASSWORD`: strong administrator password (at least 12 characters in production)
 - `SPORTAPI_KEY`: SportAPI key (starts with `sk_live_`); send it only as a server environment variable
-- `API_FOOTBALL_KEY`: optional API-Football key for automatic fallback
 - `FOOTBALL_DATA_KEY`: optional football-data.org v4 token for a third data source
-- `FOOTBALL_PROVIDER_ORDER`: optional comma-separated provider order; defaults to `sportapi,api-football,football-data`
+- `FOOTBALL_PROVIDER_ORDER`: optional comma-separated provider order; defaults to `sportapi,football-data`
 - `NODE_ENV=production`
 
 Optional: `PGSSL=disable` only for a database that explicitly does not require TLS; `PGPOOL_MAX` controls the bounded PostgreSQL pool size.
@@ -97,6 +96,6 @@ Open `http://localhost:3000`. The server requires a valid `DATABASE_URL` at star
 
 - Run `npm run check` to syntax-check the server.
 - Test signup, login, refresh persistence, member logout, admin login/logout, expired sessions and cross-origin POST rejection against a staging database.
-- Verify SportAPI quotas and league coverage with the configured provider key. The published Free plan currently has 1,000 requests/day and 7,000 requests/month; cache responses and avoid unnecessary polling.
+- Verify the quotas and league coverage of your configured providers; cache responses and avoid unnecessary polling.
 - Verify Wave/Orange Money payment details with the account owner. Payment approval remains a manual administrator action; this code does not independently verify a provider payment.
 - A successful Git commit or static syntax check is not proof of a successful Render deployment or a live integration test.
