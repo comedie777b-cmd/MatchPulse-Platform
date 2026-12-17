@@ -55,6 +55,16 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}.shell{max-width
 .ad-slot{display:block;min-height:0;margin:28px auto 8px;text-align:center;border:0;border-top:1px solid var(--line);padding:14px 0 4px;background:transparent;overflow:hidden;width:100%;max-width:728px}
 .ad-label{font-size:10px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
 .footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:22px 0 30px;margin-top:20px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+/* Readability and focus polish: compact width, but never tiny match data. */
+.match .team{font-size:16px;line-height:1.35}
+.match .pick{font-size:14px}
+.match .matchtop,.match .tag{font-size:11px}
+.match button,.panel button{min-height:40px}
+input,select,textarea{font-size:15px}
+button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid #8bc9a2;outline-offset:2px}
+@media(min-width:1100px){.shell{max-width:1180px}}
+@media(max-width:620px){.team{font-size:15px}.match{padding:14px}.panel{padding:15px}}
+
 #auth-modal{box-shadow:0 16px 50px rgba(20,50,30,.12)}#admin{padding-bottom:25px}
 @media(max-width:800px){.shell{padding:0 16px}.top{min-height:68px;flex-wrap:wrap;padding:9px 0}.top .nav{gap:6px}.content-layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.shell{padding:0 13px}.brand{font-size:15px}.logo{width:36px;height:36px}.top{gap:8px}.top .nav{width:100%;order:4;justify-content:flex-end}.top .nav .btn{padding:8px 10px;font-size:12px}.language-switch{margin-left:auto}
@@ -184,7 +194,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}.shell{max-width
 <section id="admin" class="hidden" style="margin:25px 0">
   <div class="section-head"><h2>Administration</h2><button class="btn" onclick="location.hash=''">Back to app</button></div>
   <div id="admin-login" class="panel" style="max-width:450px"><h3>Admin sign in</h3><div class="field"><label>Admin password</label><input id="admin-password" type="password"></div><button class="btn primary" onclick="adminLogin()">Sign in</button><div id="admin-login-msg"></div></div>
-  <div id="admin-area" class="hidden"><div class="layout"><div class="panel"><h3>Publish a prediction</h3><div class="row2"><div class="field"><label>Sport</label><input id="p-sport" value="Football"></div><div class="field"><label>League / competition</label><input id="p-league" placeholder="Premier League"></div></div><div class="field"><label>Match / teams</label><input id="p-match" placeholder="Team A vs Team B"></div><div class="row2"><div class="field"><label>Prediction / pick</label><input id="p-pick" placeholder="Team A to win"></div><div class="field"><label>Kickoff date & time</label><input id="p-kickoff" type="datetime-local"></div></div><div class="row2"><div class="field"><label>Odds (optional)</label><input id="p-odds" type="number" step=".01"></div><div class="field"><label>Confidence %</label><input id="p-confidence" type="number" min="0" max="100" value="70"></div></div><div class="field"><label>Access level</label><select id="p-tier"><option value="premium">Premium</option><option value="free">Free</option></select></div><div class="field"><label>Analysis note</label><textarea id="p-note" rows="2"></textarea></div><button class="btn primary full" onclick="publishPrediction()">Publish prediction</button><div id="publish-msg"></div></div><div><div class="panel"><h3>Payment requests</h3><div id="requests" class="admin-list">Loading…</div></div><div class="panel"><h3>Members</h3><div id="users" class="admin-list">Loading…</div></div></div></div><div class="panel"><h3>Manage predictions</h3><div id="manage-predictions" class="admin-list">Loading…</div></div></div>
+  <div id="admin-area" class="hidden"><div class="share-row" style="margin-bottom:14px"><span class="muted">Administrator session active</span><button class="btn danger" onclick="adminLogout()">Sign out administrator</button></div><div class="layout"><div class="panel"><h3>Publish a prediction</h3><div class="row2"><div class="field"><label>Sport</label><input id="p-sport" value="Football"></div><div class="field"><label>League / competition</label><input id="p-league" placeholder="Premier League"></div></div><div class="field"><label>Match / teams</label><input id="p-match" placeholder="Team A vs Team B"></div><div class="row2"><div class="field"><label>Prediction / pick</label><input id="p-pick" placeholder="Team A to win"></div><div class="field"><label>Kickoff date & time</label><input id="p-kickoff" type="datetime-local"></div></div><div class="row2"><div class="field"><label>Odds (optional)</label><input id="p-odds" type="number" step=".01"></div><div class="field"><label>Confidence %</label><input id="p-confidence" type="number" min="0" max="100" value="70"></div></div><div class="field"><label>Access level</label><select id="p-tier"><option value="premium">Premium</option><option value="free">Free</option></select></div><div class="field"><label>Analysis note</label><textarea id="p-note" rows="2"></textarea></div><button class="btn primary full" onclick="publishPrediction()">Publish prediction</button><div id="publish-msg"></div></div><div><div class="panel"><h3>Payment requests</h3><div id="requests" class="admin-list">Loading…</div></div><div class="panel"><h3>Members</h3><div id="users" class="admin-list">Loading…</div></div></div></div><div class="panel"><h3>Manage predictions</h3><div id="manage-predictions" class="admin-list">Loading…</div></div></div>
 </section>
 <div id="app-toast" class="notice hidden" role="status" aria-live="polite"></div>
 <div class="ad-slot" id="adsterra-bottom" aria-label="Sponsored advertisement">
@@ -386,6 +396,7 @@ async function logout(){await api('logout',{});me=null;await load()}
 async function upgrade(){try{if(!me){showAuth('login');throw Error('Please sign in first.')}const d=await api('upgrade',{plan:$('plan').value,method:$('method').value,txRef:$('tx').value,payerPhone:$('payer').value});msg('upgrade-msg','Request submitted. Contact WhatsApp to confirm payment: +221 70 758 94 47.');const text=encodeURIComponent('Hello, I submitted a Team Prediction premium payment. Transaction: '+d.request.txRef);window.open('https://wa.me/221707589447?text='+text,'_blank')}catch(e){msg('upgrade-msg',e.message,true)}}
 function showAdmin(){ $('admin').classList.remove('hidden');if(admin){$('admin-login').classList.add('hidden');$('admin-area').classList.remove('hidden');loadAdmin()}else{$('admin-login').classList.remove('hidden');$('admin-area').classList.add('hidden')} }
 async function adminLogin(){try{await api('admin/login',{password:$('admin-password').value});admin=true;showAdmin()}catch(e){msg('admin-login-msg',e.message,true)}}
+async function adminLogout(){try{await api('admin/logout',{});admin=false;$('admin-password').value='';showAdmin()}catch(e){msg('admin-login-msg',e.message,true)}}
 async function loadAdmin(){try{const [rq,us,pr]=await Promise.all([api('admin/requests'),api('admin/users'),api('predictions')]);$('requests').innerHTML=rq.requests.length?rq.requests.map(q=>`<div class="admin-item"><b>${esc(q.name)}</b> · ${esc(q.amount)} FCFA<br><small>${esc(q.method)} · ${esc(q.txRef)} · ${esc(q.status)}</small>${q.status==='pending'?`<div class="admin-actions"><button class="btn primary" onclick="handleRequest('${q.id}','approve')">Approve</button><button class="btn danger" onclick="handleRequest('${q.id}','reject')">Reject</button></div>`:''}</div>`).join(''):'<span class="muted">No payment requests.</span>';$('users').innerHTML=us.users.length?us.users.map(u=>`<div class="admin-item"><b>${esc(u.name)}</b><br><small>${esc(u.phone)} · ${esc(u.status)}</small></div>`).join(''):'<span class="muted">No members yet.</span>';$('manage-predictions').innerHTML=pr.predictions.map(p=>`<div class="admin-item"><b>${esc(p.match)}</b> · ${esc(p.pick||'Premium pick hidden')}<br><small>${esc(p.result)} · ${esc(p.tier)}</small><div class="admin-actions"><button class="btn" onclick="settle('${p.id}','win')">Win</button><button class="btn" onclick="settle('${p.id}','loss')">Loss</button><button class="btn" onclick="settle('${p.id}','void')">Void</button><button class="btn" onclick="settle('${p.id}','pending')">Pending</button><button class="btn danger" onclick="deletePrediction('${p.id}')">Delete</button></div></div>`).join('')||'<span class="muted">No predictions yet.</span>'}catch(e){console.error(e)}}
 async function publishPrediction(){try{await api('admin/prediction',{sport:$('p-sport').value,league:$('p-league').value,match:$('p-match').value,pick:$('p-pick').value,kickoff:$('p-kickoff').value,odds:$('p-odds').value,confidence:$('p-confidence').value,tier:$('p-tier').value,note:$('p-note').value});msg('publish-msg','Prediction published.');$('p-match').value='';$('p-pick').value='';await load();await loadAdmin()}catch(e){msg('publish-msg',e.message,true)}}
 async function handleRequest(id,action){try{await api('admin/'+action,{id});await loadAdmin()}catch(e){alert(e.message)}}
@@ -466,17 +477,7 @@ window.addEventListener('unhandledrejection',event=>{
 });
 
 
-document.querySelectorAll('.app-nav [data-view]').forEach(button=>{
-  button.addEventListener('click',()=>showView(button.dataset.view));
-});
-window.addEventListener('error',event=>{
-  const toast=$('app-toast');
-  if(toast){toast.textContent='A page error occurred. Refresh the page; if it continues, send support the browser console message.';toast.classList.remove('hidden','error');}
-  console.error('MatchPulse browser error:',event.message,event.filename,event.lineno);
-});
-window.addEventListener('unhandledrejection',event=>{
-  console.error('MatchPulse async error:',event.reason);
-});
+
 
 
 Object.assign(window,{showView,setFootballMode,loadFootball,loadFootballStandings,showAuth,hideAuth,logout,upgrade,adminLogin,publishPrediction,shareMatchPulse,setLanguage,closeMatchAnalysis,openMatchAnalysis,showMoreFootball,showMorePredictions});

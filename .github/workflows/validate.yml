@@ -1,0 +1,40 @@
+name: Validate MatchPulse
+
+on:
+  push:
+    branches:
+      - main
+      - fix/matchpulse-auth-and-ui-2026-12
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install
+        working-directory: MatchPulse-Platform
+      - name: Check server JavaScript
+        run: node --check server.js
+        working-directory: MatchPulse-Platform
+      - name: Check browser JavaScript
+        working-directory: MatchPulse-Platform
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const html = fs.readFileSync('public/index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
+          if (!scripts.length) throw new Error('No inline browser script found');
+          scripts.forEach((match, index) => {
+            const file = '/tmp/matchpulse-browser-' + index + '.js';
+            fs.writeFileSync(file, match[1]);
+            require('child_process').execFileSync(process.execPath, ['--check', file], { stdio: 'inherit' });
+          });
+          console.log('Checked ' + scripts.length + ' inline browser script(s).');
+          NODE
