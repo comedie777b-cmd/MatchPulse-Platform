@@ -298,7 +298,7 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
-  if (req.method === 'GET' && url.pathname === '/health') return send(res, 200, { ok: true, service: 'matchpulse', database: 'connected' });
+  if (req.method === 'GET' && url.pathname === '/health') return send(res, 200, { ok: true, service: 'matchpulse', database: 'connected', footballProvider: API_FOOTBALL_KEY ? 'configured' : 'missing' });
   const ip = req.socket.remoteAddress;
   try {
     if (url.pathname.startsWith('/api/')) {
@@ -357,11 +357,13 @@ const server = http.createServer(async (req, res) => {
             const homeId = Number(fixture.teams.home.id), awayId = Number(fixture.teams.away.id);
             const finished = x => ['FT','AET','PEN'].includes(String(x && x.fixture && x.fixture.status && x.fixture.status.short || ''));
             const compact = x => ({ id:x.fixture && x.fixture.id, date:x.fixture && x.fixture.date, home:x.teams && x.teams.home && x.teams.home.name, away:x.teams && x.teams.away && x.teams.away.name, homeGoals:x.goals && x.goals.home, awayGoals:x.goals && x.goals.away, winner:x.teams && x.teams.home && x.teams.home.winner ? 'home' : x.teams && x.teams.away && x.teams.away.winner ? 'away' : 'draw' });
-            const [homeRes, awayRes, h2hRes, oddsRes] = await Promise.allSettled([
+            const [homeRes, awayRes, h2hRes, oddsRes, statsRes, predictionsRes] = await Promise.allSettled([
               footballApi('fixtures', { team:homeId, last:5, timezone:'Africa/Dakar' }, 10 * 60 * 1000),
               footballApi('fixtures', { team:awayId, last:5, timezone:'Africa/Dakar' }, 10 * 60 * 1000),
               footballApi('fixtures/headtohead', { h2h:`${homeId}-${awayId}`, last:5, timezone:'Africa/Dakar' }, 30 * 60 * 1000),
-              footballApi('odds', { fixture:fixtureId }, 30 * 60 * 1000)
+              footballApi('odds', { fixture:fixtureId }, 30 * 60 * 1000),
+              footballApi('fixtures/statistics', { fixture:fixtureId }, 60 * 1000),
+              footballApi('predictions', { fixture:fixtureId }, 10 * 60 * 1000)
             ]);
             const recent = result => result.status === 'fulfilled' ? (result.value.response || []).filter(finished).slice(0,5).map(compact) : [];
             const averages = (rows, teamId) => {
@@ -373,7 +375,10 @@ const server = http.createServer(async (req, res) => {
             const oddsRaw = oddsRes.status === 'fulfilled' ? (oddsRes.value.response || []) : [];
             const odds = oddsRaw.slice(0,2).map(item => ({ bookmaker:item.bookmakers && item.bookmakers[0] && item.bookmakers[0].name || 'Bookmaker', markets:(item.bookmakers && item.bookmakers[0] && item.bookmakers[0].bets || []).slice(0,4).map(bet=>({ market:bet.name, outcomes:(bet.values||[]).slice(0,5).map(v=>({ name:v.value, odd:v.odd })) })) })).filter(x=>x.markets.length);
             const homeRecent=recent(homeRes), awayRecent=recent(awayRes), h2h=h2hRes.status==='fulfilled'?(h2hRes.value.response||[]).filter(finished).slice(0,5).map(compact):[];
-            return send(res,200,{ fixture, home:{id:homeId,name:fixture.teams.home.name,recent:homeRecent,goals:averages(homeRes.status==='fulfilled'?(homeRes.value.response||[]).filter(finished).slice(0,5):[],homeId)}, away:{id:awayId,name:fixture.teams.away.name,recent:awayRecent,goals:averages(awayRes.status==='fulfilled'?(awayRes.value.response||[]).filter(finished).slice(0,5):[],awayId)},h2h,odds,availability:{homeRecent:homeRes.status==='fulfilled',awayRecent:awayRes.status==='fulfilled',h2h:h2hRes.status==='fulfilled',odds:oddsRes.status==='fulfilled' && odds.length>0},source:'API-Football',updatedAt:new Date().toISOString()});
+            const statistics = statsRes.status==='fulfilled' ? (statsRes.value.response||[]).flatMap(teamRow => (teamRow.statistics||[]).map(stat => ({team:teamRow.team&&teamRow.team.name||'Team',type:stat.type,value:stat.value}))) : [];
+            const predictionRow = predictionsRes.status==='fulfilled' ? (predictionsRes.value.response||[])[0] : null;
+            const marketPrediction = predictionRow && predictionRow.predictions ? {underOver:predictionRow.predictions.under_over||null,goals:predictionRow.predictions.goals||{},percent:predictionRow.predictions.percent||{},advice:predictionRow.predictions.advice||null} : null;
+            return send(res,200,{ fixture, home:{id:homeId,name:fixture.teams.home.name,recent:homeRecent,goals:averages(homeRes.status==='fulfilled'?(homeRes.value.response||[]).filter(finished).slice(0,5):[],homeId)}, away:{id:awayId,name:fixture.teams.away.name,recent:awayRecent,goals:averages(awayRes.status==='fulfilled'?(awayRes.value.response||[]).filter(finished).slice(0,5):[],awayId)},h2h,odds,statistics,marketPrediction,availability:{homeRecent:homeRes.status==='fulfilled',awayRecent:awayRes.status==='fulfilled',h2h:h2hRes.status==='fulfilled',odds:oddsRes.status==='fulfilled' && odds.length>0,statistics:statsRes.status==='fulfilled' && statistics.length>0,predictions:predictionsRes.status==='fulfilled' && !!marketPrediction},source:'API-Football',updatedAt:new Date().toISOString()});
           }
           return send(res, 404, { error: 'Football endpoint not found.' });
         } catch (err) {
