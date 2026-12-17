@@ -49,8 +49,8 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}.shell{max-width
 .faq-list{display:grid;gap:9px}.faq-list details{border:1px solid var(--line);border-radius:12px;background:#fff;padding:13px 15px}
 .faq-list summary{cursor:pointer;font-weight:750;font-size:13px}.faq-list details p{font-size:13px;color:var(--muted);margin:8px 0 0}
 .safe-note{border:1px solid #f0dfb8;background:#fffaf0;border-radius:14px;padding:14px 16px;margin:16px 0}.safe-note strong{font-size:13px;color:#8b5a0b}.safe-note p{font-size:12px;color:#75684f;margin:4px 0 0}
-.share-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.content-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;align-items:start}.content-layout #app-main{min-width:0}
-.ad-sidebar{display:none}.language-switch{display:flex;align-items:center;gap:5px}.language-switch .btn{padding:7px 10px;font-size:11px;min-height:34px}
+.share-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.content-layout{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:18px;align-items:start}.content-layout #app-main{min-width:0}
+.ad-sidebar{display:block;position:sticky;top:96px;min-width:0}.ad-sidebar .ad-slot{width:100%;max-width:250px;min-height:280px;margin:0;padding:14px 10px;border:1px solid var(--line);border-radius:14px;background:var(--surface);text-align:center;overflow:hidden}.ad-sidebar .ad-label{margin-bottom:12px}.language-switch{display:flex;align-items:center;gap:5px}.language-switch .btn{padding:7px 10px;font-size:11px;min-height:34px}
 .language-switch .btn.active{border-color:#9ac5a8;color:var(--green);background:#e9f4ed}
 .ad-slot{display:block;min-height:0;margin:28px auto 8px;text-align:center;border:0;border-top:1px solid var(--line);padding:14px 0 4px;background:transparent;overflow:hidden;width:100%;max-width:728px}
 .ad-label{font-size:10px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
@@ -66,7 +66,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid 
 @media(max-width:620px){.team{font-size:15px}.match{padding:14px}.panel{padding:15px}}
 
 #auth-modal{box-shadow:0 16px 50px rgba(20,50,30,.12)}#admin{padding-bottom:25px}
-@media(max-width:800px){.shell{padding:0 16px}.top{min-height:68px;flex-wrap:wrap;padding:9px 0}.top .nav{gap:6px}.content-layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:800px){.shell{padding:0 16px}.top{min-height:68px;flex-wrap:wrap;padding:9px 0}.top .nav{gap:6px}.content-layout{grid-template-columns:1fr}.ad-sidebar{position:static;margin:18px 0}.ad-sidebar .ad-slot{max-width:none;min-height:180px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.shell{padding:0 13px}.brand{font-size:15px}.logo{width:36px;height:36px}.top{gap:8px}.top .nav{width:100%;order:4;justify-content:flex-end}.top .nav .btn{padding:8px 10px;font-size:12px}.language-switch{margin-left:auto}
 .app-nav{position:sticky;top:0;z-index:25;background:rgba(255,255,255,.97);padding:8px 0;border-bottom:1px solid var(--line)}
 .app-nav .btn{padding:8px 10px;font-size:12px}.page-intro{align-items:flex-start;padding:22px 0 16px}.page-intro h1{font-size:28px}.page-intro p{max-width:36ch}
@@ -258,6 +258,12 @@ body{background:radial-gradient(ellipse at 50% -18%,#14233b 0,transparent 48%),v
 
 </main>
 
+<aside class="ad-sidebar" aria-label="Advertisement">
+  <div class="ad-slot" id="adsterra-bottom" aria-label="Sponsored advertisement">
+    <div class="ad-label">Sponsored</div>
+    <div id="container-b2ab14d48be63520f07bd397128e14da"></div>
+  </div>
+</aside>
 </div>
 
 
@@ -268,10 +274,6 @@ body{background:radial-gradient(ellipse at 50% -18%,#14233b 0,transparent 48%),v
   <div id="admin-area" class="hidden"><div class="share-row" style="margin-bottom:14px"><span class="muted">Administrator session active</span><button class="btn danger" onclick="adminLogout()">Sign out administrator</button></div><div class="layout"><div class="panel"><h3>Publish a prediction</h3><div class="row2"><div class="field"><label>Sport</label><input id="p-sport" value="Football"></div><div class="field"><label>League / competition</label><input id="p-league" placeholder="Premier League"></div></div><div class="field"><label>Match / teams</label><input id="p-match" placeholder="Team A vs Team B"></div><div class="row2"><div class="field"><label>Prediction / pick</label><input id="p-pick" placeholder="Team A to win"></div><div class="field"><label>Kickoff date & time</label><input id="p-kickoff" type="datetime-local"></div></div><div class="row2"><div class="field"><label>Odds (optional)</label><input id="p-odds" type="number" step=".01"></div><div class="field"><label>Confidence %</label><input id="p-confidence" type="number" min="0" max="100" value="70"></div></div><div class="field"><label>Access level</label><select id="p-tier"><option value="premium">Premium</option><option value="free">Free</option></select></div><div class="field"><label>Analysis note</label><textarea id="p-note" rows="2"></textarea></div><button class="btn primary full" onclick="publishPrediction()">Publish prediction</button><div id="publish-msg"></div></div><div><div class="panel"><h3>Payment requests</h3><div id="requests" class="admin-list">Loading…</div></div><div class="panel"><h3>Members</h3><div id="users" class="admin-list">Loading…</div></div></div></div><div class="panel"><h3>Manage predictions</h3><div id="manage-predictions" class="admin-list">Loading…</div></div></div>
 </section>
 <div id="app-toast" class="notice hidden" role="status" aria-live="polite"></div>
-<div class="ad-slot" id="adsterra-bottom" aria-label="Sponsored advertisement">
-  <div class="ad-label">Sponsored</div>
-  <div id="container-b2ab14d48be63520f07bd397128e14da"></div>
-</div>
 <script>
 // Load the Adsterra unit only when the visitor scrolls near the bottom ad slot.
 // This prevents this page's ad tag from loading during the initial homepage view.
