@@ -404,7 +404,7 @@ const server = http.createServer(async (req, res) => {
         return send(res, 200, { user: publicUser(u) }, { 'Set-Cookie': setCookie('sp', t, 30 * 86400) });
       }
 
-      if (r === 'logout') {
+      if (r === 'logout' && req.method === 'POST') {
         delete db.sessions[sessionKey(cookie(req, 'sp') || '')]; await save();
         return send(res, 200, { ok: true }, { 'Set-Cookie': setCookie('sp', '', 0) });
       }
