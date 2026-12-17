@@ -330,7 +330,7 @@ const server = http.createServer(async (req, res) => {
         try {
           if (r === 'football/fixtures' && req.method === 'GET') {
             const date = url.searchParams.get('date') || new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Dakar' }).format(new Date());
-            if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) return send(res, 400, { error: 'Date must use YYYY-MM-DD.' });
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return send(res, 400, { error: 'Date must use YYYY-MM-DD.' });
             const data = await sportApi('/fixtures/date/' + date, 60 * 1000);
             return send(res, 200, { success: true, date, response: (data.data || []).map(normalizeFixture) });
           }
@@ -363,7 +363,7 @@ const server = http.createServer(async (req, res) => {
           }
           if (r === 'football/standings' && req.method === 'GET') {
             const league = String(url.searchParams.get('league') || '');
-            if (!/^\\d+$/.test(league)) return send(res, 400, { error: 'A numeric league ID is required.' });
+            if (!/^\d+$/.test(league)) return send(res, 400, { error: 'A numeric league ID is required.' });
             const data = await sportApi('/standings/' + encodeURIComponent(league), 30 * 60 * 1000);
             const rows = data.data || [];
             const table = rows.map(x => ({
@@ -382,7 +382,7 @@ const server = http.createServer(async (req, res) => {
           }
           if (r === 'football/analysis' && req.method === 'GET') {
             const fixtureId = url.searchParams.get('fixture');
-            if (!/^\\d+$/.test(fixtureId || '')) return send(res, 400, { error: 'A valid fixture ID is required.' });
+            if (!/^\d+$/.test(fixtureId || '')) return send(res, 400, { error: 'A valid fixture ID is required.' });
             if (limited(ip, 'football-analysis', 8, 60000)) return send(res, 429, { error: 'Too many analysis requests. Please wait a moment.' });
             const detail = await sportApi('/fixtures/' + fixtureId, 10 * 60 * 1000);
             const rawFixture = detail.fixture || detail.data || detail;
