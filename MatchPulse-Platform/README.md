@@ -7,7 +7,7 @@ Football fixtures, live scores, match analysis, predictions and membership manag
 - Node.js 20+
 - Native Node HTTP server
 - PostgreSQL (Neon supported) via `pg`
-- SportAPI for fixtures, live scores, standings, match events and statistics
+- Multi-provider football data: SportAPI (primary), API-Football and football-data.org (automatic fallback for fixtures, live scores, leagues and standings)
 - Static browser application served from `public/index.html`
 
 ## Authentication architecture
@@ -66,11 +66,23 @@ Football fixtures, live scores, match analysis, predictions and membership manag
 - `DATABASE_URL`: Neon/PostgreSQL connection string
 - `ADMIN_PASSWORD`: strong administrator password (at least 12 characters in production)
 - `SPORTAPI_KEY`: SportAPI key (starts with `sk_live_`); send it only as a server environment variable
+- `API_FOOTBALL_KEY`: optional API-Football key for automatic fallback
+- `FOOTBALL_DATA_KEY`: optional football-data.org v4 token for a third data source
+- `FOOTBALL_PROVIDER_ORDER`: optional comma-separated provider order; defaults to `sportapi,api-football,football-data`
 - `NODE_ENV=production`
 
 Optional: `PGSSL=disable` only for a database that explicitly does not require TLS; `PGPOOL_MAX` controls the bounded PostgreSQL pool size.
 
 Never commit `.env`, database credentials, administrator passwords or API keys.
+
+## Multi-provider behavior
+
+- The server tries configured providers in `FOOTBALL_PROVIDER_ORDER` and falls back when a provider errors or is rate-limited.
+- Provider responses are normalized to the existing MatchPulse fixture and standings shapes; no browser-side API keys are exposed.
+- Responses are cached in memory (live scores about 30 seconds, fixtures about 60 seconds, league lists about 6 hours, standings about 30 minutes). A provider that returns repeated errors is temporarily skipped for 30 seconds.
+- `GET /api/football/providers` reports which providers are configured and temporarily cooling down, without exposing credentials.
+- Detailed recent-form, head-to-head and match-statistics analysis still uses SportAPI-specific endpoints and therefore requires `SPORTAPI_KEY`. Other providers currently back fixtures, live scores, featured matches, leagues and standings.
+- Provider coverage and free-plan limits differ. Confirm each provider's supported competitions, quotas and terms before relying on it in production.
 
 ## Run locally
 
