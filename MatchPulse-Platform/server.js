@@ -89,6 +89,9 @@ const pool = new Pool({
 });
 pool.on('error', (err) => console.error('Unexpected PostgreSQL pool error:', err.message));
 let db = { users: {}, sessions: {}, adminSessions: {}, predictions: [], requests: [] };
+// Session IDs are hashed before persistence so a database read does not reveal usable cookies.
+const sessionKey = value => 'sha256:' + crypto.createHash('sha256').update(String(value || '')).digest('hex');
+const storedSessionKey = value => String(value).startsWith('sha256:') ? String(value) : sessionKey(value);
 let saveQueue = Promise.resolve();
 
 async function initDatabase() {
@@ -97,11 +100,14 @@ async function initDatabase() {
       id TEXT PRIMARY KEY, phone TEXT NOT NULL UNIQUE, data JSONB NOT NULL
     );
     CREATE TABLE IF NOT EXISTS sp_sessions (
-      token TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES sp_users(id) ON DELETE CASCADE
+      token TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES sp_users(id) ON DELETE CASCADE,
+      expires_at BIGINT NOT NULL DEFAULT 0
     );
     CREATE TABLE IF NOT EXISTS sp_admin_sessions (
-      token TEXT PRIMARY KEY, data JSONB NOT NULL
+      token TEXT PRIMARY KEY, data JSONB NOT NULL, expires_at BIGINT NOT NULL DEFAULT 0
     );
+    ALTER TABLE sp_sessions ADD COLUMN IF NOT EXISTS expires_at BIGINT NOT NULL DEFAULT 0;
+    ALTER TABLE sp_admin_sessions ADD COLUMN IF NOT EXISTS expires_at BIGINT NOT NULL DEFAULT 0;
     CREATE TABLE IF NOT EXISTS sp_predictions (
       id TEXT PRIMARY KEY, kickoff BIGINT NOT NULL, data JSONB NOT NULL
     );
@@ -112,16 +118,20 @@ async function initDatabase() {
     CREATE INDEX IF NOT EXISTS sp_requests_created_idx ON sp_payment_requests(created DESC);
     CREATE INDEX IF NOT EXISTS sp_requests_tx_ref_idx ON sp_payment_requests(LOWER(tx_ref));
   `);
+  // Existing sessions receive a bounded migration window; newly issued sessions
+  // always carry an explicit server-side expiry.
+  await pool.query('UPDATE sp_sessions SET expires_at = $1 WHERE expires_at = 0', [now() + 30 * DAY]);
+  await pool.query('UPDATE sp_admin_sessions SET expires_at = $1 WHERE expires_at = 0', [now() + 7 * DAY]);
   const [users, sessions, admins, predictions, requests] = await Promise.all([
     pool.query('SELECT data FROM sp_users'),
-    pool.query('SELECT token, user_id FROM sp_sessions'),
-    pool.query('SELECT token, data FROM sp_admin_sessions'),
+    pool.query('SELECT token, user_id, expires_at FROM sp_sessions'),
+    pool.query('SELECT token, data, expires_at FROM sp_admin_sessions'),
     pool.query('SELECT data FROM sp_predictions ORDER BY kickoff DESC'),
     pool.query('SELECT data FROM sp_payment_requests ORDER BY created DESC'),
   ]);
   db.users = Object.fromEntries(users.rows.map(r => [r.data.id, r.data]));
-  db.sessions = Object.fromEntries(sessions.rows.map(r => [r.token, { userId: r.user_id }]));
-  db.adminSessions = Object.fromEntries(admins.rows.map(r => [r.token, r.data]));
+  db.sessions = Object.fromEntries(sessions.rows.map(r => [storedSessionKey(r.token), { userId: r.user_id, expiresAt: Number(r.expires_at) }]));
+  db.adminSessions = Object.fromEntries(admins.rows.map(r => [storedSessionKey(r.token), { ...r.data, expiresAt: Number(r.expires_at) }]));
   db.predictions = predictions.rows.map(r => r.data);
   db.requests = requests.rows.map(r => r.data);
 }
@@ -142,10 +152,10 @@ function save() {
         await client.query('INSERT INTO sp_users(id, phone, data) VALUES($1,$2,$3::jsonb)', [u.id, u.phone, JSON.stringify(u)]);
       }
       for (const [t, v] of Object.entries(db.sessions)) {
-        if (db.users[v.userId]) await client.query('INSERT INTO sp_sessions(token,user_id) VALUES($1,$2)', [t, v.userId]);
+        if (db.users[v.userId]) await client.query('INSERT INTO sp_sessions(token,user_id,expires_at) VALUES($1,$2,$3)', [t, v.userId, v.expiresAt || 0]);
       }
       for (const [t, v] of Object.entries(db.adminSessions)) {
-        await client.query('INSERT INTO sp_admin_sessions(token,data) VALUES($1,$2::jsonb)', [t, JSON.stringify(v)]);
+        await client.query('INSERT INTO sp_admin_sessions(token,data,expires_at) VALUES($1,$2::jsonb,$3)', [t, JSON.stringify({ at: v.at }), v.expiresAt || 0]);
       }
       for (const p of db.predictions) {
         await client.query('INSERT INTO sp_predictions(id,kickoff,data) VALUES($1,$2,$3::jsonb)', [p.id, p.kickoff || 0, JSON.stringify(p)]);
@@ -172,9 +182,15 @@ function hash(pw, salt = crypto.randomBytes(16).toString('hex')) {
   return salt + ':' + crypto.scryptSync(pw, salt, 32).toString('hex');
 }
 function verify(pw, stored) {
-  const [salt, h] = stored.split(':');
-  const a = Buffer.from(hash(pw, salt).split(':')[1], 'hex');
-  return crypto.timingSafeEqual(a, Buffer.from(h, 'hex'));
+  if (typeof stored !== 'string') return false;
+  const separator = stored.indexOf(':');
+  if (separator < 1) return false;
+  const salt = stored.slice(0, separator);
+  const expectedHex = stored.slice(separator + 1);
+  if (!/^[0-9a-f]{64}$/i.test(expectedHex)) return false;
+  const actual = crypto.scryptSync(String(pw), salt, 32);
+  const expected = Buffer.from(expectedHex, 'hex');
+  return crypto.timingSafeEqual(actual, expected);
 }
 const normPhone = (p) => String(p || '').replace(/[^\d+]/g, '');
 
@@ -215,10 +231,41 @@ function cookie(req, name) {
   return m ? m[1] : null;
 }
 function userFrom(req) {
-  const s = db.sessions[cookie(req, 'sp')];
-  return s ? db.users[s.userId] : null;
+  const rawToken = cookie(req, 'sp');
+  if (!rawToken) return null;
+  const key = sessionKey(rawToken);
+  const session = db.sessions[key];
+  if (!session) return null;
+  if (!Number.isFinite(session.expiresAt) || session.expiresAt <= now()) {
+    delete db.sessions[key];
+    return null;
+  }
+  return db.users[session.userId] || null;
 }
-const isAdmin = (req) => !!db.adminSessions[cookie(req, 'spa')];
+const isAdmin = (req) => {
+  const rawToken = cookie(req, 'spa');
+  if (!rawToken) return false;
+  const key = sessionKey(rawToken);
+  const session = db.adminSessions[key];
+  if (!session) return false;
+  if (!Number.isFinite(session.expiresAt) || session.expiresAt <= now()) {
+    delete db.adminSessions[key];
+    return false;
+  }
+  return true;
+};
+function sameOriginRequest(req) {
+  if (req.headers['sec-fetch-site'] === 'cross-site') return false;
+  const origin = req.headers.origin;
+  if (!origin) return true; // non-browser API clients may omit Origin
+  try {
+    const forwardedProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
+    const protocol = forwardedProto || (req.socket.encrypted ? 'https' : 'http');
+    return new URL(origin).origin === protocol + '://' + req.headers.host;
+  } catch {
+    return false;
+  }
+}
 
 function send(res, code, obj, headers = {}) {
   res.writeHead(code, Object.assign({ 'Content-Type': 'application/json' }, headers));
@@ -256,6 +303,7 @@ const server = http.createServer(async (req, res) => {
   try {
     if (url.pathname.startsWith('/api/')) {
       const r = url.pathname.slice(5);
+      if (req.method === 'POST' && !sameOriginRequest(req)) return send(res, 403, { error: 'Cross-origin request blocked.' });
       const b = req.method === 'POST' ? await body(req) : {};
       const user = userFrom(req);
 
@@ -343,7 +391,7 @@ const server = http.createServer(async (req, res) => {
         if (Object.values(db.users).some((u) => u.phone === phone)) return send(res, 409, { error: 'This phone number already has an account.' });
         const u = { id: id(), name, phone, pass: hash(pw), created: now(), trialEnds: now() + TRIAL_DAYS * DAY, premiumUntil: 0 };
         db.users[u.id] = u;
-        const t = token(); db.sessions[t] = { userId: u.id };
+        const t = token(); db.sessions[sessionKey(t)] = { userId: u.id, expiresAt: now() + 30 * DAY };
         await save();
         return send(res, 200, { user: publicUser(u) }, { 'Set-Cookie': setCookie('sp', t, 30 * 86400) });
       }
@@ -352,12 +400,12 @@ const server = http.createServer(async (req, res) => {
         if (limited(ip, 'login', 10)) return send(res, 429, { error: 'Too many attempts. Try later.' });
         const u = Object.values(db.users).find((x) => x.phone === normPhone(b.phone));
         if (!u || !verify(String(b.password || ''), u.pass)) return send(res, 401, { error: 'Wrong phone or password.' });
-        const t = token(); db.sessions[t] = { userId: u.id }; await save();
+        const t = token(); db.sessions[sessionKey(t)] = { userId: u.id, expiresAt: now() + 30 * DAY }; await save();
         return send(res, 200, { user: publicUser(u) }, { 'Set-Cookie': setCookie('sp', t, 30 * 86400) });
       }
 
       if (r === 'logout') {
-        delete db.sessions[cookie(req, 'sp')]; await save();
+        delete db.sessions[sessionKey(cookie(req, 'sp') || '')]; await save();
         return send(res, 200, { ok: true }, { 'Set-Cookie': setCookie('sp', '', 0) });
       }
 
@@ -390,9 +438,15 @@ const server = http.createServer(async (req, res) => {
         if (!ADMIN_PASSWORD) return send(res, 503, { error: 'Admin access is not configured. Set ADMIN_PASSWORD in Render environment variables.' });
         const a = Buffer.from(String(b.password || '')), c = Buffer.from(ADMIN_PASSWORD);
         if (a.length !== c.length || !crypto.timingSafeEqual(a, c)) return send(res, 401, { error: 'Wrong admin password.' });
-        const t = token(); db.adminSessions[t] = { at: now() }; await save();
+        const t = token(); db.adminSessions[sessionKey(t)] = { at: now(), expiresAt: now() + 7 * DAY }; await save();
         return send(res, 200, { ok: true }, { 'Set-Cookie': setCookie('spa', t, 7 * 86400) });
       }
+      if (r === 'admin/logout' && req.method === 'POST') {
+        delete db.adminSessions[sessionKey(cookie(req, 'spa') || '')];
+        await save();
+        return send(res, 200, { ok: true }, { 'Set-Cookie': setCookie('spa', '', 0) });
+      }
+
       if (r.startsWith('admin/')) {
         if (!isAdmin(req)) return send(res, 403, { error: 'Admin only.' });
 
@@ -455,7 +509,7 @@ const server = http.createServer(async (req, res) => {
     fs.createReadStream(file).pipe(res);
   } catch (e) {
     console.error(e);
-    if (!res.headersSent) send(res, 500, { error: 'Server error' });
+    if (!res.headersSent) send(res, e.statusCode || 500, { error: e.statusCode ? e.message : 'Server error' });
   }
 });
 
