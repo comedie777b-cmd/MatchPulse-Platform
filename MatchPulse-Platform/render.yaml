@@ -15,9 +15,7 @@ services:
         sync: false
       - key: SPORTAPI_KEY
         sync: false
-      - key: API_FOOTBALL_KEY
-        sync: false
       - key: FOOTBALL_DATA_KEY
         sync: false
       - key: FOOTBALL_PROVIDER_ORDER
-        value: sportapi,api-football,football-data
+        value: sportapi,football-data
