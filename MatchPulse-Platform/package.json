@@ -1,0 +1,16 @@
+{
+  "name": "matchpulse-football",
+  "version": "2.0.0",
+  "private": true,
+  "description": "MatchPulse bilingual football fixtures, match analysis and membership app",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "pg": "^8.16.3"
+  }
+}
