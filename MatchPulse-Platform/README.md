@@ -1,31 +1,90 @@
-# MatchPulse — redesigned interface and interaction hardening
+# MatchPulse
 
-This build is based on the ZIP uploaded in this conversation.
+Football fixtures, live scores, match analysis, predictions and membership management.
 
-## What changed
-- Replaced the dark, crowded layout with a cleaner light interface, clearer spacing, more readable typography and responsive mobile layout.
-- Removed the fixed right-hand advertisement column so it no longer squeezes the main content. The existing bottom advertisement placement remains.
-- Rebuilt the navigation interaction with explicit click listeners for all five sections: Matches, Predictions, Standings, Premium and Account.
-- Exported the existing inline actions to `window` for compatibility with the page's buttons.
-- Added request timeouts and clearer API error messages.
-- Changed initial data loading so a failure in one API request (for example, statistics) does not prevent the account or predictions sections from loading.
-- Added browser error logging and an accessible page-level error notice.
-- Kept the existing server routes, Neon/PostgreSQL logic, API-Football integration, payment instructions, and Render environment variable names unchanged.
+## Stack and runtime
 
-## Validation
-- `node --check server.js`
-- `node --check` on the final inline browser JavaScript
-- Checked that HTML IDs are unique.
-- Checked that every remaining inline `onclick` refers to a defined function.
-- Confirmed all five navigation targets exist.
+- Node.js 20+
+- Native Node HTTP server
+- PostgreSQL (Neon supported) via `pg`
+- API-Football v3 for fixture, live-score, league and standings data
+- Static browser application served from `public/index.html`
 
-These are static checks. This ZIP has not been live-tested against your Render service, Neon database, API-Football key, or payment accounts. If buttons still fail after deployment, the next required evidence is the live website URL and the first red Console error (or the failed request in Network).
+## Authentication architecture
 
-## Deploy
-1. Download and extract this ZIP.
-2. Replace the files in the GitHub repository with the files from this ZIP.
-3. Commit and push to the branch connected to Render.
-4. Wait for the Render deploy to finish, then hard-refresh the website (`Ctrl + Shift + R`).
-5. Keep the existing Render environment variables unchanged: `DATABASE_URL`, `ADMIN_PASSWORD`, `API_FOOTBALL_KEY`, and `NODE_ENV`.
+### Member registration
 
-Do not upload `.env` files or secret keys to GitHub. No passwords or API keys are included in this archive.
+1. The browser sends `POST /api/signup` with name, phone and password.
+2. The server normalizes the phone number and validates required fields.
+3. Passwords are stored as `salt:scrypt-hash`, using a random 16-byte salt and scrypt (32-byte derived key). Plain-text passwords are not stored.
+4. A cryptographically random 24-byte session token is issued in the `sp` cookie.
+5. Only a SHA-256 digest of the token is stored in `sp_sessions`, alongside the member ID and server-side expiry.
+
+### Member login and authenticated requests
+
+- `POST /api/login` verifies the supplied password using scrypt and a timing-safe comparison.
+- On success, the server issues a fresh `sp` cookie.
+- The browser sends that cookie automatically on same-origin requests.
+- The server hashes the presented token, checks its session record and expiry, then resolves the member.
+- `GET /api/me` returns the public member profile and admin status. It never returns the password hash or session token.
+- `POST /api/logout` deletes the server-side session and expires the cookie.
+
+### Administrator authentication
+
+- `POST /api/admin/login` checks the configured `ADMIN_PASSWORD` using a timing-safe comparison.
+- Successful login issues a separate `spa` cookie with its own server-side expiry.
+- Admin routes check that session before allowing payment approval/rejection, member listing, prediction publishing or settlement.
+- `POST /api/admin/logout` revokes the admin session and clears its cookie.
+
+### Cookie and request protections
+
+- Cookies are `HttpOnly`, `SameSite=Lax`, scoped to `Path=/`, and marked `Secure` in production.
+- Member sessions expire server-side after 30 days; admin sessions expire after 7 days.
+- Existing raw-token session rows are migrated to SHA-256 lookup keys at startup and given a bounded expiry window.
+- Mutating API requests with an explicitly cross-site Fetch Metadata header or a mismatched Origin are rejected.
+- Login, signup and admin login have per-process rate limits. For multi-instance production deployments, replace this with a shared rate limiter (for example Redis).
+
+## Main API routes
+
+| Route | Purpose |
+|---|---|
+| `GET /api/config` | Public membership plans and payment instructions |
+| `POST /api/signup`, `POST /api/login` | Member registration and login |
+| `GET /api/me`, `POST /api/logout` | Current session and logout |
+| `GET /api/predictions`, `GET /api/stats` | Predictions and aggregate results |
+| `GET /api/football/fixtures`, `GET /api/football/live` | Fixtures and live matches |
+| `GET /api/football/leagues`, `GET /api/football/standings` | League selection and tables |
+| `GET /api/football/analysis` | Recent form, head-to-head and available odds |
+| `POST /api/upgrade`, `GET /api/my-requests` | Member payment request workflow |
+| `POST /api/admin/login`, `POST /api/admin/logout` | Administrator session lifecycle |
+| `GET /api/admin/requests`, `GET /api/admin/users` | Admin-only lists |
+| `POST /api/admin/approve`, `POST /api/admin/reject` | Payment request review |
+| `POST /api/admin/prediction`, `POST /api/admin/settle`, `POST /api/admin/delete-prediction` | Prediction management |
+
+## Required Render environment variables
+
+- `DATABASE_URL`: Neon/PostgreSQL connection string
+- `ADMIN_PASSWORD`: strong administrator password (at least 12 characters in production)
+- `API_FOOTBALL_KEY`: API-Football subscription key
+- `NODE_ENV=production`
+
+Optional: `PGSSL=disable` only for a database that explicitly does not require TLS; `PGPOOL_MAX` controls the bounded PostgreSQL pool size.
+
+Never commit `.env`, database credentials, administrator passwords or API keys.
+
+## Run locally
+
+```bash
+npm install
+npm start
+```
+
+Open `http://localhost:3000`. The server requires a valid `DATABASE_URL` at startup.
+
+## Validation and deployment notes
+
+- Run `npm run check` to syntax-check the server.
+- Test signup, login, refresh persistence, member logout, admin login/logout, expired sessions and cross-origin POST rejection against a staging database.
+- Verify API-Football quotas and coverage with the configured provider key.
+- Verify Wave/Orange Money payment details with the account owner. Payment approval remains a manual administrator action; this code does not independently verify a provider payment.
+- A successful Git commit or static syntax check is not proof of a successful Render deployment or a live integration test.
