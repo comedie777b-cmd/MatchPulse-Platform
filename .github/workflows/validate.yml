@@ -29,12 +29,12 @@ jobs:
           node - <<'NODE'
           const fs = require('fs');
           const html = fs.readFileSync('public/index.html', 'utf8');
-          const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)];
+          const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
           if (!scripts.length) throw new Error('No inline browser script found');
           scripts.forEach((match, index) => {
-            const file = `/tmp/matchpulse-browser-${index}.js`;
+            const file = \`/tmp/matchpulse-browser-\${index}.js\`;
             fs.writeFileSync(file, match[1]);
             require('child_process').execFileSync(process.execPath, ['--check', file], { stdio: 'inherit' });
           });
-          console.log(`Checked ${scripts.length} inline browser script(s).`);
+          console.log(\`Checked \${scripts.length} inline browser script(s).\`);
           NODE
