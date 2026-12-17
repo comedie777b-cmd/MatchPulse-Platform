@@ -7,7 +7,7 @@ Football fixtures, live scores, match analysis, predictions and membership manag
 - Node.js 20+
 - Native Node HTTP server
 - PostgreSQL (Neon supported) via `pg`
-- API-Football v3 for fixture, live-score, league and standings data
+- SportAPI for fixtures, live scores, standings, match events and statistics
 - Static browser application served from `public/index.html`
 
 ## Authentication architecture
@@ -54,7 +54,7 @@ Football fixtures, live scores, match analysis, predictions and membership manag
 | `GET /api/predictions`, `GET /api/stats` | Predictions and aggregate results |
 | `GET /api/football/fixtures`, `GET /api/football/live` | Fixtures and live matches |
 | `GET /api/football/leagues`, `GET /api/football/standings` | League selection and tables |
-| `GET /api/football/analysis` | Recent form, head-to-head and available odds |
+| `GET /api/football/analysis` | Recent form, head-to-head, match statistics and estimated goals analysis |
 | `POST /api/upgrade`, `GET /api/my-requests` | Member payment request workflow |
 | `POST /api/admin/login`, `POST /api/admin/logout` | Administrator session lifecycle |
 | `GET /api/admin/requests`, `GET /api/admin/users` | Admin-only lists |
@@ -65,7 +65,7 @@ Football fixtures, live scores, match analysis, predictions and membership manag
 
 - `DATABASE_URL`: Neon/PostgreSQL connection string
 - `ADMIN_PASSWORD`: strong administrator password (at least 12 characters in production)
-- `API_FOOTBALL_KEY`: API-Football subscription key
+- `SPORTAPI_KEY`: SportAPI key (starts with `sk_live_`); send it only as a server environment variable
 - `NODE_ENV=production`
 
 Optional: `PGSSL=disable` only for a database that explicitly does not require TLS; `PGPOOL_MAX` controls the bounded PostgreSQL pool size.
@@ -85,6 +85,6 @@ Open `http://localhost:3000`. The server requires a valid `DATABASE_URL` at star
 
 - Run `npm run check` to syntax-check the server.
 - Test signup, login, refresh persistence, member logout, admin login/logout, expired sessions and cross-origin POST rejection against a staging database.
-- Verify API-Football quotas and coverage with the configured provider key.
+- Verify SportAPI quotas and league coverage with the configured provider key. The published Free plan currently has 1,000 requests/day and 7,000 requests/month; cache responses and avoid unnecessary polling.
 - Verify Wave/Orange Money payment details with the account owner. Payment approval remains a manual administrator action; this code does not independently verify a provider payment.
 - A successful Git commit or static syntax check is not proof of a successful Render deployment or a live integration test.
