@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#ffffff"><meta name="description" content="MatchPulse — live football scores, fixtures, match analysis and transparent predictions.">
+<meta name="theme-color" content="#05070c"><meta name="description" content="MatchPulse — live football scores, fixtures, match analysis and transparent predictions.">
 <title>MatchPulse | Live Football Scores, Fixtures & Match Analysis</title>
 <style>
 :root{color-scheme:light;--bg:#f4f7f5;--surface:#fff;--surface2:#f8faf9;--line:#e2e9e4;--text:#17231c;--muted:#68776e;--green:#176b45;--green2:#0f5838;--red:#bd3d4b;--amber:#9b6811;--radius:18px}
@@ -87,6 +87,61 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid 
   .app-nav .btn{width:auto;flex:0 0 auto;text-align:center}
   .content-layout{display:block}
 }
+
+
+/* Deep-black MatchPulse theme */
+:root{color-scheme:dark;--bg:#05070c;--surface:#0b1019;--surface2:#101827;--line:#202b3b;--text:#f1f5fb;--muted:#9aa8bb;--green:#38bdf8;--green2:#0ea5e9;--red:#fb7185;--amber:#fbbf24;--radius:16px}
+html,body{background:#05070c;color:#f1f5fb}
+body{background:radial-gradient(ellipse at 50% -18%,#14233b 0,transparent 48%),var(--bg)}
+.top{background:rgba(5,7,12,.96);border-color:var(--line)}
+.logo{background:#111c30;color:#7dd3fc;border:1px solid #28415e}
+.app-nav{background:transparent;border-color:var(--line)}
+.app-nav .btn{color:#a8b6c9}
+.app-nav .btn.active,.app-nav .btn:hover{color:#7dd3fc;background:#101d30;border-color:#203c5c}
+.btn{background:#0d1420;color:var(--text);border-color:#263448}
+.btn:hover{border-color:#3b82a8;background:#121e2e}
+.btn:focus-visible,button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline-color:#38bdf8}
+.btn.primary{background:#087eae;color:#fff;border-color:#1596c9}
+.btn.primary:hover{background:#0b91c5}
+.btn.ghost{background:transparent}
+.btn.danger{color:#fda4af}
+.page-intro h1,.section-head h2,.panel h3,.team,.stat strong{color:#f4f7fc}
+.page-intro p,.panel p,.muted,.matchtop,.vs,.stat span,.footer,.ad-label{color:#9aa8bb}
+.live{color:#7dd3fc;background:#0c1c2c;border-color:#214765}
+.searchbox input,.field input,.field select,.field textarea,input,select,textarea{background:#0b1320!important;color:#f1f5fb!important;border-color:#29384d!important}
+.searchbox input::placeholder,.field input::placeholder{color:#718198}
+.searchbox input:focus,.field input:focus,.field select:focus,.field textarea:focus{border-color:#38bdf8;box-shadow:0 0 0 3px rgba(56,189,248,.15)}
+.filter-row .btn{background:#0b1320;color:#b6c3d4}
+.filter-row .btn.active{border-color:#23648a;color:#7dd3fc;background:#102238}
+.panel,.stat,.match{background:#0b1019;border-color:#202b3b;box-shadow:0 8px 24px rgba(0,0,0,.22)}
+.match:hover{border-color:#32617f}
+.match .league,.league{color:#a9bfd4}
+.pick{color:#7dd3fc}
+.pickrow{border-color:#243247}
+.tag{background:#101927;border-color:#2a394e;color:#aab8ca}
+.field label{color:#c4d0df}
+.notice{background:#0c2630;color:#a5e8fb;border-color:#1b5368}
+.notice.error{background:#2a121b;color:#fecdd3;border-color:#713044}
+.admin-item{background:#101827;border-color:#29384d}
+.info-card{background:#0d1623;border-color:#27364b}
+.faq-list details,.faq-list details[open]{background:#0c1420;border-color:#29384d}
+.safe-note{background:#211b10;border-color:#5b4720}
+.safe-note strong{color:#fcd78a}.safe-note p{color:#c4b38d}
+.language-switch .btn.active{border-color:#23648a;color:#7dd3fc;background:#102238}
+.ad-slot{border-color:#202b3b}
+#auth-modal{background:#0b1019!important;border:1px solid #2b3b50;box-shadow:0 20px 60px rgba(0,0,0,.65)}
+#admin{color:var(--text)}
+#admin .panel{background:#0b1019;border-color:#202b3b}
+#admin table{color:#e7eef8}
+#admin th{color:#9fb1c8}
+#admin tr{border-color:#29384d!important}
+#admin .btn{background:#101827;color:#e8f0fa}
+#admin .btn.primary{background:#087eae;color:#fff}
+#admin .btn.danger{color:#fda4af}
+[style*="background:#fff"],[style*="background: #fff"],[style*="background:#fbfdfb"],[style*="background:#f8faf9"]{background:#101827!important}
+[style*="color:#42564a"],[style*="color: #42564a"]{color:#b9c9dc!important}
+[style*="color:#195b3b"]{color:#a5e8fb!important}
+@media(max-width:800px){.app-nav{background:rgba(5,7,12,.97);border-color:var(--line)}}
 </style></head>
 <body><div class="shell">
 <header class="top">
