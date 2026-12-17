@@ -63,6 +63,175 @@ async function sportApi(endpoint, ttl = 60 * 1000) {
   }
 }
 
+
+const API_FOOTBALL_KEY = process.env.API_FOOTBALL_KEY || '';
+const FOOTBALL_DATA_KEY = process.env.FOOTBALL_DATA_KEY || '';
+const API_FOOTBALL_BASE = 'https://v3.football.api-sports.io';
+const FOOTBALL_DATA_BASE = 'https://api.football-data.org/v4';
+const providerCooldown = new Map();
+
+function providerOrder() {
+  const configured = String(process.env.FOOTBALL_PROVIDER_ORDER || 'sportapi,api-football,football-data')
+    .split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+  return configured.filter((x, i) => ['sportapi','api-football','football-data'].includes(x) && configured.indexOf(x) === i);
+}
+
+async function cachedProviderFetch(cacheKey, ttl, request) {
+  const cached = footballCache.get(cacheKey);
+  if (cached && Date.now() - cached.at < ttl) return cached.data;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  try {
+    const data = await request(controller.signal);
+    if (footballCache.size >= FOOTBALL_CACHE_MAX) {
+      const oldest = footballCache.keys().next().value;
+      if (oldest) footballCache.delete(oldest);
+    }
+    footballCache.set(cacheKey, { at: Date.now(), data });
+    return data;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function apiFootball(endpoint, params = {}, ttl = 60 * 1000) {
+  if (!API_FOOTBALL_KEY) throw new Error('API_FOOTBALL_KEY is not configured.');
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && String(value).trim() !== '') query.set(key, String(value));
+  }
+  const url = API_FOOTBALL_BASE + '/' + endpoint + (query.size ? '?' + query.toString() : '');
+  return cachedProviderFetch(url, ttl, async signal => {
+    const response = await fetch(url, { headers: { 'x-apisports-key': API_FOOTBALL_KEY, 'Accept': 'application/json' }, signal });
+    let data = {};
+    try { data = await response.json(); } catch {}
+    const errors = data.errors && (Array.isArray(data.errors) ? data.errors.length : Object.keys(data.errors).length);
+    if (!response.ok || errors) {
+      const err = new Error('API-Football: ' + (errors ? JSON.stringify(data.errors) : data.message || 'HTTP ' + response.status));
+      err.statusCode = response.status === 429 ? 429 : 502;
+      throw err;
+    }
+    return data;
+  });
+}
+
+async function footballData(endpoint, params = {}, ttl = 60 * 1000) {
+  if (!FOOTBALL_DATA_KEY) throw new Error('FOOTBALL_DATA_KEY is not configured.');
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && String(value).trim() !== '') query.set(key, String(value));
+  }
+  const url = FOOTBALL_DATA_BASE + endpoint + (query.size ? '?' + query.toString() : '');
+  return cachedProviderFetch(url, ttl, async signal => {
+    const response = await fetch(url, { headers: { 'X-Auth-Token': FOOTBALL_DATA_KEY, 'Accept': 'application/json' }, signal });
+    let data = {};
+    try { data = await response.json(); } catch {}
+    if (!response.ok) {
+      const err = new Error('football-data.org: ' + (data.message || 'HTTP ' + response.status));
+      err.statusCode = response.status === 429 ? 429 : 502;
+      throw err;
+    }
+    return data;
+  });
+}
+
+const fdStatus = status => ({
+  FINISHED:'FT', IN_PLAY:'2H', PAUSED:'HT', SCHEDULED:'NS', TIMED:'NS',
+  POSTPONED:'PST', SUSPENDED:'SUSPENDED', CANCELLED:'CANC', AWARDED:'FT'
+}[String(status || '').toUpperCase()] || String(status || 'NS').toUpperCase());
+
+function normalizeFootballDataMatch(m) {
+  const score = m.score || {};
+  const full = score.fullTime || {};
+  const home = m.homeTeam || {}, away = m.awayTeam || {}, competition = m.competition || {};
+  const status = String(m.status || 'SCHEDULED').toUpperCase();
+  return {
+    fixture: { id:m.id, date:m.utcDate || null, status:{ short:fdStatus(status), long:status, elapsed:m.minute || null }, venue:m.venue || null },
+    teams: {
+      home:{ id:home.id, name:home.name || 'Home', logo:home.crest || null, winner:score.winner === 'HOME_TEAM' },
+      away:{ id:away.id, name:away.name || 'Away', logo:away.crest || null, winner:score.winner === 'AWAY_TEAM' }
+    },
+    goals:{ home:full.home ?? null, away:full.away ?? null },
+    league:{ id:competition.id, name:competition.name || 'Football', country:m.area && m.area.name || '' },
+    stage:m.stage || ''
+  };
+}
+
+function providerAvailable(name) {
+  return name === 'sportapi' ? !!SPORTAPI_KEY : name === 'api-football' ? !!API_FOOTBALL_KEY : name === 'football-data' ? !!FOOTBALL_DATA_KEY : false;
+}
+
+async function withFootballFallback(task, ttl = 60 * 1000) {
+  const errors = [];
+  for (const provider of providerOrder()) {
+    if (!providerAvailable(provider)) continue;
+    const cooldownUntil = providerCooldown.get(provider) || 0;
+    if (cooldownUntil > Date.now()) continue;
+    try {
+      const result = await task(provider, ttl);
+      providerCooldown.delete(provider);
+      return { ...result, provider };
+    } catch (err) {
+      errors.push(provider + ': ' + err.message);
+      if (err.statusCode === 429 || err.statusCode >= 500 || !err.statusCode) providerCooldown.set(provider, Date.now() + 30 * 1000);
+    }
+  }
+  const err = new Error(errors.length ? 'All configured football providers failed. ' + errors.join(' | ') : 'No football API key is configured. Add SPORTAPI_KEY, API_FOOTBALL_KEY or FOOTBALL_DATA_KEY in Render Environment.');
+  err.statusCode = errors.some(x => /429/.test(x)) ? 429 : 503;
+  throw err;
+}
+
+async function getFixturesForDate(date, ttl = 60 * 1000) {
+  return withFootballFallback(async provider => {
+    if (provider === 'sportapi') {
+      const data = await sportApi('/fixtures/date/' + date, ttl);
+      return { response:(data.data || []).map(normalizeFixture), success:true, date };
+    }
+    if (provider === 'api-football') {
+      const data = await apiFootball('fixtures', { date, timezone:'Africa/Dakar' }, ttl);
+      return { ...data, response:(data.response || []).map(x => x) };
+    }
+    const data = await footballData('/matches', { dateFrom:date, dateTo:date }, ttl);
+    return { response:(data.matches || []).map(normalizeFootballDataMatch), resultSet:data.resultSet || {}, date };
+  }, ttl);
+}
+
+async function getLeagues(search = '') {
+  return withFootballFallback(async provider => {
+    if (provider === 'sportapi') {
+      const data = await sportApi('/standings/leagues', 6 * 60 * 60 * 1000);
+      const term = search.toLowerCase();
+      const rows = (data.data || []).filter(x => !term || (x.name + ' ' + x.zone).toLowerCase().includes(term));
+      return { response:rows.map(x => ({ league:{ id:x.id, name:x.name, country:{ name:x.zone || '' } }, seasons:[{ year:new Date().getUTCFullYear() }] })) };
+    }
+    if (provider === 'api-football') {
+      const data = await apiFootball('leagues', search ? { search } : { current:'true' }, 6 * 60 * 60 * 1000);
+      return { response:data.response || [] };
+    }
+    const data = await footballData('/competitions', {}, 6 * 60 * 60 * 1000);
+    const term = search.toLowerCase();
+    return { response:(data.competitions || []).filter(x => !term || (x.name + ' ' + (x.area && x.area.name || '')).toLowerCase().includes(term)).map(x => ({ league:{ id:x.id, name:x.name, country:{ name:x.area && x.area.name || '' } }, seasons:x.currentSeason ? [{ year:Number(String(x.currentSeason.startDate || '').slice(0,4)) || new Date().getUTCFullYear() }] : [] })) };
+  }, 6 * 60 * 60 * 1000);
+}
+
+async function getStandings(league, season) {
+  return withFootballFallback(async provider => {
+    if (provider === 'sportapi') {
+      const data = await sportApi('/standings/' + encodeURIComponent(league), 30 * 60 * 1000);
+      const rows = data.data || [];
+      const table = rows.map(x => ({ rank:x.position, team:{ name:x.team && x.team.name, logo:x.team && x.team.logo ? 'https://sportapi.ai/api/teams/' + x.team.id + '/logo' : null }, all:{ played:x.played }, goalsDiff:x.goal_difference, points:x.points }));
+      const groups = (data.groups || []).map(group => (group.data || group.rows || []).map(x => ({ rank:x.position, team:{ name:x.team && x.team.name, logo:x.team && x.team.id ? 'https://sportapi.ai/api/teams/' + x.team.id + '/logo' : null }, all:{ played:x.played }, goalsDiff:x.goal_difference, points:x.points })));
+      return { response:[{ league:{ name:data.league && data.league.name, standings:groups.length ? groups : (table.length ? [table] : []) } }], season:data.season };
+    }
+    if (provider === 'api-football') {
+      const data = await apiFootball('standings', { league, season:season || new Date().getUTCFullYear() }, 30 * 60 * 1000);
+      return { response:data.response || [] };
+    }
+    const data = await footballData('/competitions/' + encodeURIComponent(league) + '/standings', {}, 30 * 60 * 1000);
+    return { response:[{ league:{ name:data.competition && data.competition.name, standings:(data.standings || []).map(group => (group.table || []).map(row => ({ rank:row.position, team:{ name:row.team && row.team.name, logo:row.team && row.team.crest || null }, all:{ played:row.playedGames }, goalsDiff:row.goalDifference, points:row.points }))) } }] };
+  }, 30 * 60 * 1000);
+}
+
 const isFinishedStatus = status => ['FT', 'AET', 'PENS', 'PEN'].includes(String(status || '').toUpperCase());
 const normalizeFixture = row => {
   const status = String(row.status || 'Scheduled');
@@ -313,7 +482,7 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
-  if (req.method === 'GET' && url.pathname === '/health') return send(res, 200, { ok: true, service: 'matchpulse', database: 'connected', footballProvider: SPORTAPI_KEY ? 'configured' : 'missing', sportApiProvider: SPORTAPI_KEY ? 'configured' : 'missing' });
+  if (req.method === 'GET' && url.pathname === '/health') return send(res, 200, { ok: true, service: 'matchpulse', database: 'connected', footballProviders: { sportapi:!!SPORTAPI_KEY, apiFootball:!!API_FOOTBALL_KEY, footballData:!!FOOTBALL_DATA_KEY } });
   const ip = req.socket.remoteAddress;
   try {
     if (url.pathname.startsWith('/api/')) {
@@ -325,126 +494,91 @@ const server = http.createServer(async (req, res) => {
       if (r === 'config' && req.method === 'GET')
         return send(res, 200, { plans: PLANS, payNumbers: PAY_NUMBERS, whatsapp: WHATSAPP, whatsappDisplay: WHATSAPP_DISPLAY, trialDays: TRIAL_DAYS, currency: CURRENCY });
 
-      // ---------- SPORTAPI (read-only public football data; key stays on the server) ----------
+      // ---------- MULTI-PROVIDER FOOTBALL DATA (API keys remain server-side) ----------
       if (r.startsWith('football/')) {
         try {
+          if (r === 'football/providers' && req.method === 'GET') {
+            return send(res, 200, { providers:providerOrder().map(name => ({ id:name, configured:providerAvailable(name), coolingDown:(providerCooldown.get(name)||0)>Date.now() })), primaryOrder:providerOrder() });
+          }
           if (r === 'football/fixtures' && req.method === 'GET') {
-            const date = url.searchParams.get('date') || new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Dakar' }).format(new Date());
-            if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return send(res, 400, { error: 'Date must use YYYY-MM-DD.' });
-            const data = await sportApi('/fixtures/date/' + date, 60 * 1000);
-            return send(res, 200, { success: true, date, response: (data.data || []).map(normalizeFixture) });
+            const date = url.searchParams.get('date') || new Intl.DateTimeFormat('en-CA', { timeZone:'Africa/Dakar' }).format(new Date());
+            if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) return send(res, 400, { error:'Date must use YYYY-MM-DD.' });
+            const result = await getFixturesForDate(date, 60 * 1000);
+            return send(res, 200, { ...result, success:true, date, provider:result.provider });
           }
           if (r === 'football/live' && req.method === 'GET') {
-            const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Dakar' }).format(new Date());
-            const data = await sportApi('/fixtures/date/' + today, 30 * 1000);
-            const live = (data.data || []).filter(x => String(x.status || '').toUpperCase() === 'LIVE' || String(x.status || '').toUpperCase() === 'HT');
-            return send(res, 200, { success: true, response: live.map(normalizeFixture) });
+            const today = new Intl.DateTimeFormat('en-CA', { timeZone:'Africa/Dakar' }).format(new Date());
+            const result = await getFixturesForDate(today, 30 * 1000);
+            const liveStatuses = ['1H','2H','HT','ET','BT','P','LIVE','IN_PLAY','PAUSED','SUSP','INT'];
+            const live = (result.response || []).filter(x => liveStatuses.includes(String(x.fixture && x.fixture.status && x.fixture.status.short || '').toUpperCase()));
+            return send(res, 200, { success:true, response:live, provider:result.provider });
           }
           if (r === 'football/featured' && req.method === 'GET') {
-            const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Dakar' }).format(new Date());
-            const data = await sportApi('/fixtures/date/' + today, 60 * 1000);
+            const today = new Intl.DateTimeFormat('en-CA', { timeZone:'Africa/Dakar' }).format(new Date());
+            const result = await getFixturesForDate(today, 60 * 1000);
             const priorityNames = ['Premier League','UEFA Champions League','La Liga','Spanish La Liga','Serie A','Bundesliga','Ligue 1','CAF Champions League'];
-            const rows = (data.data || []).slice().sort((a,b) => {
-              const ai = priorityNames.findIndex(n => String(a.league_name||'').toLowerCase().includes(n.toLowerCase()));
-              const bi = priorityNames.findIndex(n => String(b.league_name||'').toLowerCase().includes(n.toLowerCase()));
+            const rows = (result.response || []).slice().sort((a,b) => {
+              const an = String(a.league && a.league.name || '').toLowerCase(), bn = String(b.league && b.league.name || '').toLowerCase();
+              const ai = priorityNames.findIndex(n => an.includes(n.toLowerCase())), bi = priorityNames.findIndex(n => bn.includes(n.toLowerCase()));
               return (ai < 0 ? 99 : ai) - (bi < 0 ? 99 : bi);
             }).slice(0,12);
-            return send(res, 200, { success: true, response: rows.map(normalizeFixture), featuredCount: rows.length });
+            return send(res, 200, { success:true, response:rows, featuredCount:rows.length, provider:result.provider });
           }
           if (r === 'football/leagues' && req.method === 'GET') {
-            const data = await sportApi('/standings/leagues', 6 * 60 * 60 * 1000);
-            const search = String(url.searchParams.get('search') || '').trim().toLowerCase();
-            const rows = (data.data || []).filter(x => !search || (x.name+' '+x.zone).toLowerCase().includes(search));
-            const year = new Date().getUTCFullYear();
-            return send(res, 200, { success: true, response: rows.map(x => ({
-              league: { id: x.id, name: x.name, country: { name: x.zone || '' } },
-              seasons: [{ year }]
-            })) });
+            const search = String(url.searchParams.get('search') || '').trim().slice(0,60);
+            const result = await getLeagues(search);
+            return send(res, 200, { success:true, response:result.response || [], provider:result.provider });
           }
           if (r === 'football/standings' && req.method === 'GET') {
             const league = String(url.searchParams.get('league') || '');
-            if (!/^\d+$/.test(league)) return send(res, 400, { error: 'A numeric league ID is required.' });
-            const data = await sportApi('/standings/' + encodeURIComponent(league), 30 * 60 * 1000);
-            const rows = data.data || [];
-            const table = rows.map(x => ({
-              rank: x.position,
-              team: { name: x.team && x.team.name, logo: x.team && x.team.logo ? 'https://sportapi.ai/api/teams/' + x.team.id + '/logo' : null },
-              all: { played: x.played },
-              goalsDiff: x.goal_difference,
-              points: x.points
-            }));
-            const groups = (data.groups || []).map(group => (group.data || group.rows || []).map(x => ({
-              rank:x.position, team:{name:x.team&&x.team.name,logo:x.team&&x.team.id?'https://sportapi.ai/api/teams/'+x.team.id+'/logo':null},
-              all:{played:x.played},goalsDiff:x.goal_difference,points:x.points
-            })));
-            const standings = groups.length ? groups : (table.length ? [table] : []);
-            return send(res, 200, { success: true, response: [{ league: { name: data.league && data.league.name, standings } }], season: data.season });
+            const season = String(url.searchParams.get('season') || '');
+            if (!/^\\d+$/.test(league)) return send(res, 400, { error:'A numeric league ID is required.' });
+            if (season && !/^\\d{4}$/.test(season)) return send(res, 400, { error:'Season must be a four-digit year.' });
+            const result = await getStandings(league, season);
+            return send(res, 200, { success:true, response:result.response || [], season:result.season, provider:result.provider });
           }
           if (r === 'football/analysis' && req.method === 'GET') {
+            if (!SPORTAPI_KEY) return send(res, 503, { error:'Detailed form, head-to-head and match-statistics analysis currently requires SPORTAPI_KEY. Fixtures, live scores, leagues and standings can use the other configured providers.' });
             const fixtureId = url.searchParams.get('fixture');
-            if (!/^\d+$/.test(fixtureId || '')) return send(res, 400, { error: 'A valid fixture ID is required.' });
-            if (limited(ip, 'football-analysis', 8, 60000)) return send(res, 429, { error: 'Too many analysis requests. Please wait a moment.' });
+            if (!/^\\d+$/.test(fixtureId || '')) return send(res, 400, { error:'A valid fixture ID is required.' });
+            if (limited(ip, 'football-analysis', 8, 60000)) return send(res, 429, { error:'Too many analysis requests. Please wait a moment.' });
             const detail = await sportApi('/fixtures/' + fixtureId, 10 * 60 * 1000);
             const rawFixture = detail.fixture || detail.data || detail;
-            if (!rawFixture || !rawFixture.home_team || !rawFixture.away_team) return send(res, 404, { error: 'This fixture is not available for analysis.' });
+            if (!rawFixture || !rawFixture.home_team || !rawFixture.away_team) return send(res, 404, { error:'This fixture is not available for analysis.' });
             const homeId = Number(rawFixture.home_id), awayId = Number(rawFixture.away_id);
             const [homeTeamRes, awayTeamRes, h2hRes, statsRes] = await Promise.allSettled([
               homeId ? sportApi('/teams/' + homeId, 30 * 60 * 1000) : Promise.resolve({}),
               awayId ? sportApi('/teams/' + awayId, 30 * 60 * 1000) : Promise.resolve({}),
-              homeId && awayId ? sportApi('/fixtures/h2h/' + homeId + '/' + awayId, 60 * 60 * 1000) : Promise.resolve({ data: [] }),
+              homeId && awayId ? sportApi('/fixtures/h2h/' + homeId + '/' + awayId, 60 * 60 * 1000) : Promise.resolve({ data:[] }),
               sportApi('/fixtures/' + fixtureId + '/stats', 5 * 60 * 1000)
             ]);
             const finishedRows = result => result.status === 'fulfilled' ? (result.value.matches || result.value.data || []).filter(x => isFinishedStatus(x.status)).slice(0,5) : [];
-            const compact = x => ({
-              id:x.id, date:x.kickoff_utc || x.datetime || x.date,
-              home:x.home_team || '', away:x.away_team || '',
-              homeGoals:x.home_score ?? null, awayGoals:x.away_score ?? null,
-              winner:x.result === 1 ? 'home' : x.result === -1 ? 'away' : 'draw'
-            });
-            const homeRecent = finishedRows(homeTeamRes).map(compact);
-            const awayRecent = finishedRows(awayTeamRes).map(compact);
-            const h2hRows = h2hRes.status === 'fulfilled' ? (h2hRes.value.data || []).filter(x=>isFinishedStatus(x.status)).slice(0,5).map(compact) : [];
+            const compact = x => ({ id:x.id, date:x.kickoff_utc || x.datetime || x.date, home:x.home_team || '', away:x.away_team || '', homeGoals:x.home_score ?? null, awayGoals:x.away_score ?? null, winner:x.result === 1 ? 'home' : x.result === -1 ? 'away' : 'draw' });
+            const homeRecent = finishedRows(homeTeamRes).map(compact), awayRecent = finishedRows(awayTeamRes).map(compact);
+            const h2hRows = h2hRes.status === 'fulfilled' ? (h2hRes.value.data || []).filter(x => isFinishedStatus(x.status)).slice(0,5).map(compact) : [];
             const averages = (rows, teamName) => {
               if (!rows.length) return { scored:null, conceded:null };
-              const scored=rows.reduce((n,x)=>n+Number(x.homeGoals||0)+Number(x.awayGoals||0),0);
-              const selectedTeam=teamName;
-              const teamScored=rows.reduce((n,x)=>n+Number(x.home===selectedTeam?x.homeGoals:x.awayGoals),0);
-              const teamConceded=rows.reduce((n,x)=>n+Number(x.home===selectedTeam?x.awayGoals:x.homeGoals),0);
+              const scored = rows.reduce((n,x) => n + Number(x.homeGoals || 0) + Number(x.awayGoals || 0), 0);
+              const teamScored = rows.reduce((n,x) => n + Number(x.home === teamName ? x.homeGoals : x.awayGoals), 0);
+              const teamConceded = rows.reduce((n,x) => n + Number(x.home === teamName ? x.awayGoals : x.homeGoals), 0);
               return { scored:Math.round(teamScored/rows.length*100)/100, conceded:Math.round(teamConceded/rows.length*100)/100, totalGoals:Math.round(scored/rows.length*100)/100 };
             };
-            const homeGoals=averages(homeRecent, rawFixture.home_team), awayGoals=averages(awayRecent, rawFixture.away_team);
-            const expectedHome=homeGoals.scored==null||awayGoals.conceded==null?null:(homeGoals.scored+awayGoals.conceded)/2;
-            const expectedAway=awayGoals.scored==null||homeGoals.conceded==null?null:(awayGoals.scored+homeGoals.conceded)/2;
-            const expectedTotal=expectedHome==null||expectedAway==null?null:Math.round((expectedHome+expectedAway)*100)/100;
-            const statsData=statsRes.status==='fulfilled'?(statsRes.value.data||{}):{};
-            const statistics=[];
-            for (const side of ['home','away']) for (const [type,value] of Object.entries(statsData[side]||{})) {
-              statistics.push({team:side==='home'?rawFixture.home_team:rawFixture.away_team,type,value});
-            }
+            const homeGoals = averages(homeRecent, rawFixture.home_team), awayGoals = averages(awayRecent, rawFixture.away_team);
+            const expectedHome = homeGoals.scored == null || awayGoals.conceded == null ? null : (homeGoals.scored + awayGoals.conceded)/2;
+            const expectedAway = awayGoals.scored == null || homeGoals.conceded == null ? null : (awayGoals.scored + homeGoals.conceded)/2;
+            const expectedTotal = expectedHome == null || expectedAway == null ? null : Math.round((expectedHome + expectedAway)*100)/100;
+            const statsData = statsRes.status === 'fulfilled' ? (statsRes.value.data || {}) : {};
+            const statistics = [];
+            for (const side of ['home','away']) for (const [type,value] of Object.entries(statsData[side] || {})) statistics.push({ team:side === 'home' ? rawFixture.home_team : rawFixture.away_team, type, value });
             const normalized = normalizeFixture(rawFixture);
-            const fixture = {
-              ...normalized,
-              fixture: { ...normalized.fixture, date: rawFixture.kickoff_utc || rawFixture.datetime || rawFixture.date },
-              teams: normalized.teams,
-              league: normalized.league
-            };
-            const marketPrediction = expectedTotal == null ? null : {
-              underOver: expectedTotal >= 2.5 ? 'Historical estimate: Over 2.5 goals' : 'Historical estimate: Under 2.5 goals',
-              goals: { home: expectedHome == null ? null : Math.round(expectedHome*100)/100, away: expectedAway == null ? null : Math.round(expectedAway*100)/100 },
-              advice: 'A simple estimate from recent team scoring and conceding averages. This is not a bookmaker market, provider prediction or guarantee.'
-            };
-            return send(res, 200, {
-              fixture, home:{id:homeId,name:rawFixture.home_team,recent:homeRecent,goals:homeGoals},
-              away:{id:awayId,name:rawFixture.away_team,recent:awayRecent,goals:awayGoals},
-              h2h:h2hRows, odds:[], statistics, marketPrediction,
-              availability:{homeRecent:homeTeamRes.status==='fulfilled'&&homeRecent.length>0,awayRecent:awayTeamRes.status==='fulfilled'&&awayRecent.length>0,h2h:h2hRes.status==='fulfilled'&&h2hRows.length>0,odds:false,statistics:statsRes.status==='fulfilled'&&statistics.length>0,predictions:!!marketPrediction},
-              source:'SportAPI',updatedAt:new Date().toISOString()
-            });
+            const fixture = { ...normalized, fixture:{ ...normalized.fixture, date:rawFixture.kickoff_utc || rawFixture.datetime || rawFixture.date }, teams:normalized.teams, league:normalized.league };
+            const marketPrediction = expectedTotal == null ? null : { underOver:expectedTotal >= 2.5 ? 'Historical estimate: Over 2.5 goals' : 'Historical estimate: Under 2.5 goals', goals:{ home:expectedHome == null ? null : Math.round(expectedHome*100)/100, away:expectedAway == null ? null : Math.round(expectedAway*100)/100 }, advice:'A simple estimate from recent team scoring and conceding averages. This is not a bookmaker market, provider prediction or guarantee.' };
+            return send(res, 200, { fixture, home:{ id:homeId, name:rawFixture.home_team, recent:homeRecent, goals:homeGoals }, away:{ id:awayId, name:rawFixture.away_team, recent:awayRecent, goals:awayGoals }, h2h:h2hRows, odds:[], statistics, marketPrediction, availability:{ homeRecent:homeTeamRes.status === 'fulfilled' && homeRecent.length>0, awayRecent:awayTeamRes.status === 'fulfilled' && awayRecent.length>0, h2h:h2hRes.status === 'fulfilled' && h2hRows.length>0, odds:false, statistics:statsRes.status === 'fulfilled' && statistics.length>0, predictions:!!marketPrediction }, source:'SportAPI', updatedAt:new Date().toISOString() });
           }
-          return send(res, 404, { error: 'Football endpoint not found.' });
+          return send(res, 404, { error:'Football endpoint not found.' });
         } catch (err) {
-          console.error('SportAPI request failed:', err.message);
-          return send(res, err.statusCode || 502, { error: err.message || 'Football data is temporarily unavailable.' });
+          console.error('Football provider request failed:', err.message);
+          return send(res, err.statusCode || 502, { error:err.message || 'Football data is temporarily unavailable.' });
         }
       }
 
@@ -586,7 +720,7 @@ const server = http.createServer(async (req, res) => {
     await pool.query('SELECT 1');
     server.listen(PORT, () => {
       console.log('SportPredict running on port ' + PORT + ' with Neon PostgreSQL');
-      console.log('SportAPI: ' + (SPORTAPI_KEY ? 'configured' : 'NOT CONFIGURED (set SPORTAPI_KEY on Render)'));
+      console.log('Football providers: ' + JSON.stringify({ sportapi:!!SPORTAPI_KEY, apiFootball:!!API_FOOTBALL_KEY, footballData:!!FOOTBALL_DATA_KEY, order:providerOrder() }));
       if (!ADMIN_PASSWORD) console.log('WARNING: ADMIN_PASSWORD is not set; admin login is disabled.');
     });
   } catch (err) {
