@@ -501,10 +501,27 @@ const server = http.createServer(async (req, res) => {
           }
           if (r === 'football/live' && req.method === 'GET') {
             const today = dakarDate();
-            const result = await getFixturesForDate(today, 30 * 1000);
+            let result;
+            let freshness = 'unknown';
+            // Prefer SportAPI for live scores: its free tier advertises minute-level
+            // updates. football-data.org's free tier provides delayed scores, so use
+            // it only as a clearly-labelled fallback when SportAPI is unavailable.
+            if (SPORTAPI_KEY) {
+              try {
+                const data = await sportApi('/fixtures/date/' + today, 60 * 1000);
+                result = { response:(data.data || []).map(normalizeFixture), provider:'sportapi' };
+                freshness = 'live-minute-updates';
+              } catch (liveError) {
+                console.warn('SportAPI live feed unavailable; trying configured fallback:', liveError.message);
+              }
+            }
+            if (!result) {
+              result = await getFixturesForDate(today, 60 * 1000);
+              freshness = result.provider === 'sportapi' ? 'live-minute-updates' : 'delayed-provider-data';
+            }
             const liveStatuses = ['1H','2H','HT','ET','BT','P','LIVE','IN_PLAY','PAUSED','SUSP','INT'];
             const live = (result.response || []).filter(x => liveStatuses.includes(String(x.fixture && x.fixture.status && x.fixture.status.short || '').toUpperCase()));
-            return send(res, 200, { success:true, response:live, provider:result.provider });
+            return send(res, 200, { success:true, response:live, provider:result.provider, freshness, updatedAt:new Date().toISOString() });
           }
           if (r === 'football/featured' && req.method === 'GET') {
             const today = dakarDate();
