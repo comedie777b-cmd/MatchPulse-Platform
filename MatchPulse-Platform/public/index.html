@@ -385,7 +385,8 @@ async function loadFootball(mode='today'){
     const data=await api(path);
     renderFootballFixtures(data.response||[]);
     const provider=String(data.provider||'').replace(/-/g,' ').toUpperCase();
-    status.textContent='● FOOTBALL CENTRE'+(provider?' · '+provider:'');
+    const freshness=data.freshness==='live-minute-updates'?' · LIVE DATA (about 1 min)':data.freshness==='delayed-provider-data'?' · DELAYED FALLBACK':'';
+    status.textContent='● FOOTBALL CENTRE'+(provider?' · '+provider:'')+freshness;
   }catch(e){
     let providerNote='Provider status could not be checked.';
     try{
