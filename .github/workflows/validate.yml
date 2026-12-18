@@ -26,6 +26,7 @@ jobs:
           node --check "MatchPulse-Readable-Redesign (1)/server.js"
         working-directory: MatchPulse-Platform
       - name: Check browser JavaScript and DOM references in both app folders
+        working-directory: MatchPulse-Platform
         run: |
           node - <<'NODE'
           const fs = require('fs');
