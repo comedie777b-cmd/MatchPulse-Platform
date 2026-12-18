@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: matchpulse
+    name: sportpredict
     runtime: node
     plan: free
     buildCommand: npm install
