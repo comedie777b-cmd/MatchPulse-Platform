@@ -340,27 +340,6 @@ function footballDateOffset(days){const parts=new Intl.DateTimeFormat('en-CA',{t
 let currentFootballMode='today',footballItems=[],footballPage=1;
 const PAGE_SIZE=8;
 const FEATURED_LEAGUE_IDS = new Set([2,3,848,39,140,135,78,61,13,45,143,253,307,6]);
-function renderFeaturedMatches(items){
-  const root=$('featured-feed'), rows=(items||[]).filter(x=>x&&x.fixture&&x.teams);
-  if(!rows.length){root.innerHTML='<div class="muted">No featured fixtures are currently available. Check again shortly or browse all matches below.</div>';return}
-  root.innerHTML=rows.map(x=>{
-    const f=x.fixture||{},t=x.teams||{},l=x.league||{},g=x.goals||{},st=f.status||{},home=t.home||{},away=t.away||{};
-    const live=['1H','HT','2H','ET','BT','P','LIVE'].includes(st.short);
-    const score=(g.home==null&&g.away==null)?'VS':`${g.home} - ${g.away}`;
-    const kickoff=f.date?new Date(f.date).toLocaleString('en-GB',{timeZone:'Africa/Dakar',weekday:'short',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'Kickoff TBC';
-    const venue=[f.venue&&f.venue.name,f.venue&&f.venue.city].filter(Boolean).join(' · ');
-    const major=FEATURED_LEAGUE_IDS.has(Number(l.id));
-    return `<article class="featured-card"><div class="matchtop"><span class="league">${esc(l.name||'Football')} · ${esc(l.country||'')}</span><span class="featured-priority">${major?'Featured competition':'Upcoming'}</span></div>
-      <div class="featured-teams"><div class="featured-team">${home.logo?`<img src="${esc(home.logo)}" alt="">`:''}${esc(home.name||'Home')}</div><div class="vs">${esc(score)}</div><div class="featured-team">${away.logo?`<img src="${esc(away.logo)}" alt="">`:''}${esc(away.name||'Away')}</div></div>
-      <div class="featured-meta"><span>${live?'<span class="featured-live">● LIVE</span>':esc(st.long||'Scheduled')}</span><span>${esc(kickoff)}</span></div>${venue?`<div class="featured-sub" style="margin-top:7px">📍 ${esc(venue)}</div>`:''}<button class="btn analysis-btn" onclick="openMatchAnalysis(${Number(f.id)||0})">View match analysis →</button></article>`;
-  }).join('');
-}
-async function loadFeaturedMatches(){
-  const root=$('featured-feed'),stamp=$('featured-updated');
-  if(root)root.innerHTML='<div class="muted">Finding important fixtures…</div>';
-  try{const data=await api('football/featured');renderFeaturedMatches(data.response||[]);if(stamp)stamp.textContent='Automatically selected from available upcoming fixtures · Times shown in Dakar time.';}
-  catch(e){if(root)root.innerHTML='<div class="muted">Top matches are temporarily unavailable. Browse today’s fixtures below.</div>'; }
-}
 function renderFootballFixtures(items){
   footballPage=1;
   footballItems=items||[];
@@ -369,7 +348,7 @@ function renderFootballFixtures(items){
   $('match-count').textContent=filtered.length+' matches';
   if(!filtered.length){root.innerHTML='<div class="panel muted" style="grid-column:1/-1">No matches found. Try another team, league or date.</div>'; $('football-pager').innerHTML=''; return}
   const visible=filtered.slice(0,footballPage*PAGE_SIZE);
-  root.innerHTML=visible.map(x=>{const f=x.fixture||{},t=x.teams||{},g=x.goals||{},l=x.league||{},status=f.status||{};const home=t.home||{},away=t.away||{};const live=['1H','HT','2H','ET','BT','P','LIVE'].includes(status.short);const score=(g.home==null&&g.away==null)?'VS':`${g.home} - ${g.away}`;const kick=f.date?new Date(f.date).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'';return `<article class="match"><div class="matchtop"><span class="league">${esc(l.name||'Football')} · ${esc(l.country||'')}</span><span>${esc(kick)}</span></div><div class="teams"><div class="team">${home.logo?`<img src="${esc(home.logo)}" alt="" style="width:20px;height:20px;vertical-align:middle;object-fit:contain;margin-right:5px">`:''}${esc(home.name||'Home')}</div><div class="vs">${esc(score)}</div><div class="team">${away.logo?`<img src="${esc(away.logo)}" alt="" style="width:20px;height:20px;vertical-align:middle;object-fit:contain;margin-right:5px">`:''}${esc(away.name||'Away')}</div></div><div class="matchtop"><span>${esc(status.long||status.short||'Scheduled')}</span><span>${live?'<b style="color:var(--red)">● LIVE</b>':esc(l.round||'')}</span></div><button class="btn analysis-btn" onclick="openMatchAnalysis(${Number(f.id)||0})">View match analysis →</button></article>`}).join('');
+  root.innerHTML=visible.map(x=>{const f=x.fixture||{},t=x.teams||{},g=x.goals||{},l=x.league||{},status=f.status||{};const home=t.home||{},away=t.away||{};const live=['1H','HT','2H','ET','BT','P','LIVE','IN_PLAY','PAUSED','SUSP','INT'].includes(String(status.short||'').toUpperCase());const score=(g.home==null&&g.away==null)?'VS':`${g.home} - ${g.away}`;const kick=f.date?new Date(f.date).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'';return `<article class="match"><div class="matchtop"><span class="league">${esc(l.name||'Football')} · ${esc(l.country||'')}</span><span>${esc(kick)}</span></div><div class="teams"><div class="team">${home.logo?`<img src="${esc(home.logo)}" alt="" style="width:20px;height:20px;vertical-align:middle;object-fit:contain;margin-right:5px">`:''}${esc(home.name||'Home')}</div><div class="vs">${esc(score)}</div><div class="team">${away.logo?`<img src="${esc(away.logo)}" alt="" style="width:20px;height:20px;vertical-align:middle;object-fit:contain;margin-right:5px">`:''}${esc(away.name||'Away')}</div></div><div class="matchtop"><span>${esc(status.long||status.short||'Scheduled')}</span><span>${live?'<b style="color:var(--red)">● LIVE</b>':esc(l.round||'')}</span></div><button class="btn analysis-btn" onclick="openMatchAnalysis(${Number(f.id)||0})">View match analysis →</button></article>`}).join('');
   $('football-pager').innerHTML=`<span class="muted">Showing ${visible.length} of ${filtered.length}</span>${visible.length<filtered.length?'<button class="btn" onclick="showMoreFootball()">Show more matches</button>':''}`;
 }
 function closeMatchAnalysis(){$('match-analysis').classList.add('hidden')}
@@ -385,9 +364,28 @@ function setFootballMode(mode,button){
 }
 async function loadFootball(mode='today'){
   currentFootballMode=mode;
-  const root=$('football-feed'),status=$('football-status');root.innerHTML='<div class="muted">Loading matches…</div>';status.textContent='● UPDATING';
-  try{const path=mode==='live'?'football/live':'football/fixtures?date='+encodeURIComponent(footballDateOffset(mode==='tomorrow'?1:0));const data=await api(path);renderFootballFixtures(data.response||[]);status.textContent='● FOOTBALL CENTRE'}
-  catch(e){root.innerHTML='<div class="notice error"><b>Football data could not load.</b><br>'+esc(e.message)+'<br><span class="muted">Check that FOOTBALL_DATA_KEY is set in Render. If SportAPI is configured, MatchPulse can also try it as a fallback. Then select Refresh.</span></div>';status.textContent='● DATA UNAVAILABLE'}
+  const root=$('football-feed'),status=$('football-status');
+  const requestedDate=mode==='live'?null:footballDateOffset(mode==='tomorrow'?1:0);
+  root.innerHTML='<div class="muted">Loading matches…</div>';status.textContent='● UPDATING';
+  try{
+    if(requestedDate&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(requestedDate))throw Error('The browser generated an invalid date: '+requestedDate);
+    const path=mode==='live'?'football/live':'football/fixtures?date='+encodeURIComponent(requestedDate);
+    const data=await api(path);
+    renderFootballFixtures(data.response||[]);
+    const provider=String(data.provider||'').replace(/-/g,' ').toUpperCase();
+    status.textContent='● FOOTBALL CENTRE'+(provider?' · '+provider:'');
+  }catch(e){
+    let providerNote='Provider status could not be checked.';
+    try{
+      const p=await api('football/providers');
+      const rows=p.providers||[];
+      providerNote=rows.length
+        ? 'Configured providers: '+rows.map(x=>x.id+' ('+(x.configured?'ready':'key missing')+(x.coolingDown?', cooling down':'')+')').join(', ')+'.'
+        : 'No football providers are enabled in the server configuration.';
+    }catch{}
+    root.innerHTML='<div class="notice error"><b>Football data could not load.</b><br>'+esc(e.message)+'<br><span class="muted">'+esc(providerNote)+' Check the provider keys in Render Environment and wait for the latest deployment before refreshing.</span></div>';
+    status.textContent='● DATA UNAVAILABLE';
+  }
 }
 async function loadFootballLeagues(){
   const select=$('football-league');
@@ -409,7 +407,7 @@ async function load(){
     $('s-wins').textContent=st.value.wins??'—';$('s-settled').textContent=st.value.settled??'—';
   }
   if(pr.status==='fulfilled')renderFeed(pr.value.predictions||[]);
-  else $('feed').innerHTML='<div class="notice error">Pronostics indisponibles : '+esc(pr.reason.message)+'</div>';
+  else $('feed').innerHTML='<div class="notice error">Predictions could not load: '+esc(pr.reason&&pr.reason.message||'Unknown error')+'</div>';
   if(m.status==='fulfilled'){me=m.value.user;admin=m.value.admin;renderAccount();if(location.hash==='#admin')showAdmin()}
   else if(m.status==='rejected')console.warn('Account status unavailable:',m.reason);
 }
@@ -465,12 +463,12 @@ async function refreshPredictions(){
 function showAuth(mode){$('auth-modal').classList.remove('hidden');$('auth-title').textContent=mode==='signup'?'Create your account':'Member sign in';$('auth-fields').innerHTML=(mode==='signup'?'<div class="field"><label>Full name</label><input id="a-name"></div>':'')+'<div class="field"><label>Phone number</label><input id="a-phone" placeholder="+221…"></div><div class="field"><label>Password (minimum 6 characters)</label><input id="a-password" type="password"></div><button class="btn primary full" onclick="authSubmit(\''+mode+'\')">'+(mode==='signup'?'Create account':'Sign in')+'</button>';$('auth-msg').innerHTML=''}
 function hideAuth(){$('auth-modal').classList.add('hidden')}
 async function authSubmit(mode){try{const b={phone:$('a-phone').value,password:$('a-password').value};if(mode==='signup')b.name=$('a-name').value;await api(mode,b);hideAuth();await load()}catch(e){msg('auth-msg',e.message,true)}}
-async function logout(){await api('logout',{});me=null;await load()}
+async function logout(){try{await api('logout',{});me=null;await load()}catch(e){const toast=$('app-toast');if(toast){toast.textContent='Logout failed: '+e.message;toast.classList.remove('hidden')}}}
 async function upgrade(){try{if(!me){showAuth('login');throw Error('Please sign in first.')}const d=await api('upgrade',{plan:$('plan').value,method:$('method').value,txRef:$('tx').value,payerPhone:$('payer').value});msg('upgrade-msg','Request submitted. Contact WhatsApp to confirm payment: +221 70 758 94 47.');const text=encodeURIComponent('Hello, I submitted a Team Prediction premium payment. Transaction: '+d.request.txRef);window.open('https://wa.me/221707589447?text='+text,'_blank')}catch(e){msg('upgrade-msg',e.message,true)}}
 function showAdmin(){ $('admin').classList.remove('hidden');if(admin){$('admin-login').classList.add('hidden');$('admin-area').classList.remove('hidden');loadAdmin()}else{$('admin-login').classList.remove('hidden');$('admin-area').classList.add('hidden')} }
 async function adminLogin(){try{await api('admin/login',{password:$('admin-password').value});admin=true;showAdmin()}catch(e){msg('admin-login-msg',e.message,true)}}
 async function adminLogout(){try{await api('admin/logout',{});admin=false;$('admin-password').value='';showAdmin()}catch(e){msg('admin-login-msg',e.message,true)}}
-async function loadAdmin(){try{const [rq,us,pr]=await Promise.all([api('admin/requests'),api('admin/users'),api('predictions')]);$('requests').innerHTML=rq.requests.length?rq.requests.map(q=>`<div class="admin-item"><b>${esc(q.name)}</b> · ${esc(q.amount)} FCFA<br><small>${esc(q.method)} · ${esc(q.txRef)} · ${esc(q.status)}</small>${q.status==='pending'?`<div class="admin-actions"><button class="btn primary" onclick="handleRequest('${q.id}','approve')">Approve</button><button class="btn danger" onclick="handleRequest('${q.id}','reject')">Reject</button></div>`:''}</div>`).join(''):'<span class="muted">No payment requests.</span>';$('users').innerHTML=us.users.length?us.users.map(u=>`<div class="admin-item"><b>${esc(u.name)}</b><br><small>${esc(u.phone)} · ${esc(u.status)}</small></div>`).join(''):'<span class="muted">No members yet.</span>';$('manage-predictions').innerHTML=pr.predictions.map(p=>`<div class="admin-item"><b>${esc(p.match)}</b> · ${esc(p.pick||'Premium pick hidden')}<br><small>${esc(p.result)} · ${esc(p.tier)}</small><div class="admin-actions"><button class="btn" onclick="settle('${p.id}','win')">Win</button><button class="btn" onclick="settle('${p.id}','loss')">Loss</button><button class="btn" onclick="settle('${p.id}','void')">Void</button><button class="btn" onclick="settle('${p.id}','pending')">Pending</button><button class="btn danger" onclick="deletePrediction('${p.id}')">Delete</button></div></div>`).join('')||'<span class="muted">No predictions yet.</span>'}catch(e){console.error(e)}}
+async function loadAdmin(){try{const [rq,us,pr]=await Promise.all([api('admin/requests'),api('admin/users'),api('predictions')]);$('requests').innerHTML=rq.requests.length?rq.requests.map(q=>`<div class="admin-item"><b>${esc(q.name)}</b> · ${esc(q.amount)} FCFA<br><small>${esc(q.method)} · ${esc(q.txRef)} · ${esc(q.status)}</small>${q.status==='pending'?`<div class="admin-actions"><button class="btn primary" onclick="handleRequest('${q.id}','approve')">Approve</button><button class="btn danger" onclick="handleRequest('${q.id}','reject')">Reject</button></div>`:''}</div>`).join(''):'<span class="muted">No payment requests.</span>';$('users').innerHTML=us.users.length?us.users.map(u=>`<div class="admin-item"><b>${esc(u.name)}</b><br><small>${esc(u.phone)} · ${esc(u.status)}</small></div>`).join(''):'<span class="muted">No members yet.</span>';$('manage-predictions').innerHTML=pr.predictions.map(p=>`<div class="admin-item"><b>${esc(p.match)}</b> · ${esc(p.pick||'Premium pick hidden')}<br><small>${esc(p.result)} · ${esc(p.tier)}</small><div class="admin-actions"><button class="btn" onclick="settle('${p.id}','win')">Win</button><button class="btn" onclick="settle('${p.id}','loss')">Loss</button><button class="btn" onclick="settle('${p.id}','void')">Void</button><button class="btn" onclick="settle('${p.id}','pending')">Pending</button><button class="btn danger" onclick="deletePrediction('${p.id}')">Delete</button></div></div>`).join('')||'<span class="muted">No predictions yet.</span>'}catch(e){console.error(e);const root=$('requests');if(root)root.innerHTML='<div class="notice error">Admin data could not load: '+esc(e.message)+'</div>'}}
 async function publishPrediction(){try{await api('admin/prediction',{sport:$('p-sport').value,league:$('p-league').value,match:$('p-match').value,pick:$('p-pick').value,kickoff:$('p-kickoff').value,odds:$('p-odds').value,confidence:$('p-confidence').value,tier:$('p-tier').value,note:$('p-note').value});msg('publish-msg','Prediction published.');$('p-match').value='';$('p-pick').value='';await load();await loadAdmin()}catch(e){msg('publish-msg',e.message,true)}}
 async function handleRequest(id,action){try{await api('admin/'+action,{id});await loadAdmin()}catch(e){alert(e.message)}}
 async function settle(id,result){try{await api('admin/settle',{id,result});await load();await loadAdmin()}catch(e){alert(e.message)}}
@@ -506,11 +504,11 @@ const MATCHPULSE_I18N = {
  how:'Comprendre chaque match',faq:'Questions fréquentes',responsible:'Le football avant tout. Votre bien-être aussi.',
  responsibleText:'MatchPulse fournit des informations et du divertissement, pas un moyen de gagner sa vie. Ne cherchez jamais à récupérer vos pertes, n’empruntez pas pour parier et ne misez pas l’argent nécessaire à vos besoins essentiels. Faites une pause si nécessaire.',sponsored:'Publicité'}
 };
-let matchPulseLanguage = localStorage.getItem('matchpulse-language') || 'en';
+let matchPulseLanguage = 'en';try{matchPulseLanguage=localStorage.getItem('matchpulse-language')||'en'}catch{}
 let currentView = 'matches';
 function setLanguage(lang) {
  matchPulseLanguage = lang === 'fr' ? 'fr' : 'en';
- localStorage.setItem('matchpulse-language', matchPulseLanguage);
+ try{localStorage.setItem('matchpulse-language', matchPulseLanguage)}catch{}
  document.documentElement.lang = matchPulseLanguage;
  document.getElementById('lang-en').classList.toggle('active',matchPulseLanguage==='en');
  document.getElementById('lang-fr').classList.toggle('active',matchPulseLanguage==='fr');
