@@ -37,13 +37,21 @@ function dakarDate(offsetDays = 0) {
 
 function normalizeFootballDate(value) {
   const input = String(value || '').trim();
+  if (!input) return dakarDate();
   if (/^\\d{4}-\\d{2}-\\d{2}$/.test(input)) {
     const parsed = new Date(input + 'T00:00:00Z');
-    if (!Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === input) return input;
+    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === input ? input : null;
   }
-  // Accept common browser/localized date formats instead of failing the entire feed.
-  const parsed = input ? new Date(input) : new Date(NaN);
-  return !Number.isNaN(parsed.getTime()) ? parsed.toISOString().slice(0, 10) : dakarDate();
+  // Also accept common day-first dates entered by users or browser controls.
+  const dayFirst = input.match(/^(\\d{1,2})[/. -](\\d{1,2})[/. -](\\d{4})$/);
+  if (dayFirst) {
+    const [, day, month, year] = dayFirst;
+    const candidate = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+    return candidate.getUTCFullYear() === Number(year) && candidate.getUTCMonth() === Number(month) - 1 && candidate.getUTCDate() === Number(day)
+      ? candidate.toISOString().slice(0, 10) : null;
+  }
+  const parsed = new Date(input);
+  return !Number.isNaN(parsed.getTime()) ? parsed.toISOString().slice(0, 10) : null;
 }
 
 async function sportApi(endpoint, ttl = 60 * 1000) {
@@ -132,7 +140,7 @@ async function footballData(endpoint, params = {}, ttl = 60 * 1000) {
 }
 
 const fdStatus = status => ({
-  FINISHED:'FT', IN_PLAY:'2H', PAUSED:'HT', SCHEDULED:'NS', TIMED:'NS',
+  FINISHED:'FT', IN_PLAY:'LIVE', PAUSED:'HT', SCHEDULED:'NS', TIMED:'NS',
   POSTPONED:'PST', SUSPENDED:'SUSPENDED', CANCELLED:'CANC', AWARDED:'FT'
 }[String(status || '').toUpperCase()] || String(status || 'NS').toUpperCase());
 
@@ -485,7 +493,9 @@ const server = http.createServer(async (req, res) => {
             return send(res, 200, { providers:providerOrder().map(name => ({ id:name, configured:providerAvailable(name), coolingDown:(providerCooldown.get(name)||0)>Date.now() })), primaryOrder:providerOrder() });
           }
           if (r === 'football/fixtures' && req.method === 'GET') {
-            const date = normalizeFootballDate(url.searchParams.get('date') || dakarDate());
+            const rawDate = url.searchParams.get('date');
+            const date = normalizeFootballDate(rawDate);
+            if (!date) return send(res, 400, { error:'Invalid date. Use YYYY-MM-DD (example: 2026-12-18).' });
             const result = await getFixturesForDate(date, 60 * 1000);
             return send(res, 200, { ...result, success:true, date, provider:result.provider });
           }
