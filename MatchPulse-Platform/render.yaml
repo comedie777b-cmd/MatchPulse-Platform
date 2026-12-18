@@ -18,4 +18,4 @@ services:
       - key: FOOTBALL_DATA_KEY
         sync: false
       - key: FOOTBALL_PROVIDER_ORDER
-        value: sportapi,football-data
+        value: football-data,sportapi
