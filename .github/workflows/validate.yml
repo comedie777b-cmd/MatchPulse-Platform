@@ -20,21 +20,32 @@ jobs:
       - name: Install dependencies
         run: npm install
         working-directory: MatchPulse-Platform
-      - name: Check server JavaScript
-        run: node --check server.js
+      - name: Check backend JavaScript in both app folders
+        run: |
+          node --check server.js
+          node --check "MatchPulse-Readable-Redesign (1)/server.js"
         working-directory: MatchPulse-Platform
-      - name: Check browser JavaScript
-        working-directory: MatchPulse-Platform
+      - name: Check browser JavaScript and DOM references in both app folders
         run: |
           node - <<'NODE'
           const fs = require('fs');
-          const html = fs.readFileSync('public/index.html', 'utf8');
-          const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
-          if (!scripts.length) throw new Error('No inline browser script found');
-          scripts.forEach((match, index) => {
-            const file = '/tmp/matchpulse-browser-' + index + '.js';
-            fs.writeFileSync(file, match[1]);
-            require('child_process').execFileSync(process.execPath, ['--check', file], { stdio: 'inherit' });
-          });
-          console.log('Checked ' + scripts.length + ' inline browser script(s).');
+          const cp = require('child_process');
+          const folders = ['.', 'MatchPulse-Readable-Redesign (1)'];
+          for (const folder of folders) {
+            const file = folder + '/public/index.html';
+            const html = fs.readFileSync(file, 'utf8');
+            const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
+            if (!scripts.length) throw new Error(file + ': no inline browser script found');
+            scripts.forEach((match, index) => {
+              const temp = '/tmp/matchpulse-' + folders.indexOf(folder) + '-' + index + '.js';
+              fs.writeFileSync(temp, match[1]);
+              cp.execFileSync(process.execPath, ['--check', temp], { stdio: 'inherit' });
+            });
+            const ids = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map(x => x[1]));
+            const refs = [...html.matchAll(/\$\(['"]([^'"]+)['"]\)/g)].map(x => x[1]);
+            const generated = new Set(['a-name', 'a-phone', 'a-password']);
+            const missing = [...new Set(refs.filter(id => !ids.has(id) && !generated.has(id)))];
+            if (missing.length) throw new Error(file + ': missing DOM ids: ' + missing.join(', '));
+            console.log(file + ': checked ' + scripts.length + ' inline script(s) and DOM ids.');
+          }
           NODE
