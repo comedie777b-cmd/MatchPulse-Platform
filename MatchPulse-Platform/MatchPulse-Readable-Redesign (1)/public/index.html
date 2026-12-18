@@ -368,7 +368,7 @@ async function loadFootball(mode='today'){
   const requestedDate=mode==='live'?null:footballDateOffset(mode==='tomorrow'?1:0);
   root.innerHTML='<div class="muted">Loading matches…</div>';status.textContent='● UPDATING';
   try{
-    if(requestedDate&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(requestedDate))throw Error('The browser generated an invalid date: '+requestedDate);
+    if(requestedDate&&!/^\d{4}-\d{2}-\d{2}$/.test(requestedDate))throw Error('The browser generated an invalid date: '+requestedDate);
     const path=mode==='live'?'football/live':'football/fixtures?date='+encodeURIComponent(requestedDate);
     const data=await api(path);
     renderFootballFixtures(data.response||[]);
