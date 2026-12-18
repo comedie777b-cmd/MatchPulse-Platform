@@ -38,12 +38,12 @@ function dakarDate(offsetDays = 0) {
 function normalizeFootballDate(value) {
   const input = String(value || '').trim();
   if (!input) return dakarDate();
-  if (/^\\d{4}-\\d{2}-\\d{2}$/.test(input)) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(input)) {
     const parsed = new Date(input + 'T00:00:00Z');
     return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === input ? input : null;
   }
   // Also accept common day-first dates entered by users or browser controls.
-  const dayFirst = input.match(/^(\\d{1,2})[/. -](\\d{1,2})[/. -](\\d{4})$/);
+  const dayFirst = input.match(/^(\d{1,2})[/. -](\d{1,2})[/. -](\d{4})$/);
   if (dayFirst) {
     const [, day, month, year] = dayFirst;
     const candidate = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
@@ -525,15 +525,15 @@ const server = http.createServer(async (req, res) => {
           if (r === 'football/standings' && req.method === 'GET') {
             const league = String(url.searchParams.get('league') || '');
             const season = String(url.searchParams.get('season') || '');
-            if (!/^\\d+$/.test(league)) return send(res, 400, { error:'A numeric league ID is required.' });
-            if (season && !/^\\d{4}$/.test(season)) return send(res, 400, { error:'Season must be a four-digit year.' });
+            if (!/^\d+$/.test(league)) return send(res, 400, { error:'A numeric league ID is required.' });
+            if (season && !/^\d{4}$/.test(season)) return send(res, 400, { error:'Season must be a four-digit year.' });
             const result = await getStandings(league, season);
             return send(res, 200, { success:true, response:result.response || [], season:result.season, provider:result.provider });
           }
           if (r === 'football/analysis' && req.method === 'GET') {
             if (!SPORTAPI_KEY) return send(res, 503, { error:'Detailed form, head-to-head and match-statistics analysis currently requires SPORTAPI_KEY. Fixtures, live scores, leagues and standings can use the other configured providers.' });
             const fixtureId = url.searchParams.get('fixture');
-            if (!/^\\d+$/.test(fixtureId || '')) return send(res, 400, { error:'A valid fixture ID is required.' });
+            if (!/^\d+$/.test(fixtureId || '')) return send(res, 400, { error:'A valid fixture ID is required.' });
             if (limited(ip, 'football-analysis', 8, 60000)) return send(res, 429, { error:'Too many analysis requests. Please wait a moment.' });
             const detail = await sportApi('/fixtures/' + fixtureId, 10 * 60 * 1000);
             const rawFixture = detail.fixture || detail.data || detail;
