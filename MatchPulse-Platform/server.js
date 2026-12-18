@@ -27,6 +27,25 @@ const SPORTAPI_BASE = 'https://sportapi.ai/api';
 const footballCache = new Map();
 const FOOTBALL_CACHE_MAX = 500;
 
+// Always produce a real YYYY-MM-DD date using Dakar's calendar date.
+function dakarDate(offsetDays = 0) {
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone:'Africa/Dakar', year:'numeric', month:'2-digit', day:'2-digit' }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  const date = new Date(Date.UTC(Number(values.year), Number(values.month) - 1, Number(values.day) + offsetDays));
+  return date.toISOString().slice(0, 10);
+}
+
+function normalizeFootballDate(value) {
+  const input = String(value || '').trim();
+  if (/^\\d{4}-\\d{2}-\\d{2}$/.test(input)) {
+    const parsed = new Date(input + 'T00:00:00Z');
+    if (!Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === input) return input;
+  }
+  // Accept common browser/localized date formats instead of failing the entire feed.
+  const parsed = input ? new Date(input) : new Date(NaN);
+  return !Number.isNaN(parsed.getTime()) ? parsed.toISOString().slice(0, 10) : dakarDate();
+}
+
 async function sportApi(endpoint, ttl = 60 * 1000) {
   if (!SPORTAPI_KEY) {
     const err = new Error('SPORTAPI_KEY is not configured on Render. Add your SportAPI key in Render → Environment.');
@@ -466,20 +485,19 @@ const server = http.createServer(async (req, res) => {
             return send(res, 200, { providers:providerOrder().map(name => ({ id:name, configured:providerAvailable(name), coolingDown:(providerCooldown.get(name)||0)>Date.now() })), primaryOrder:providerOrder() });
           }
           if (r === 'football/fixtures' && req.method === 'GET') {
-            const date = url.searchParams.get('date') || new Intl.DateTimeFormat('en-CA', { timeZone:'Africa/Dakar' }).format(new Date());
-            if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) return send(res, 400, { error:'Date must use YYYY-MM-DD.' });
+            const date = normalizeFootballDate(url.searchParams.get('date') || dakarDate());
             const result = await getFixturesForDate(date, 60 * 1000);
             return send(res, 200, { ...result, success:true, date, provider:result.provider });
           }
           if (r === 'football/live' && req.method === 'GET') {
-            const today = new Intl.DateTimeFormat('en-CA', { timeZone:'Africa/Dakar' }).format(new Date());
+            const today = dakarDate();
             const result = await getFixturesForDate(today, 30 * 1000);
             const liveStatuses = ['1H','2H','HT','ET','BT','P','LIVE','IN_PLAY','PAUSED','SUSP','INT'];
             const live = (result.response || []).filter(x => liveStatuses.includes(String(x.fixture && x.fixture.status && x.fixture.status.short || '').toUpperCase()));
             return send(res, 200, { success:true, response:live, provider:result.provider });
           }
           if (r === 'football/featured' && req.method === 'GET') {
-            const today = new Intl.DateTimeFormat('en-CA', { timeZone:'Africa/Dakar' }).format(new Date());
+            const today = dakarDate();
             const result = await getFixturesForDate(today, 60 * 1000);
             const priorityNames = ['Premier League','UEFA Champions League','La Liga','Spanish La Liga','Serie A','Bundesliga','Ligue 1','CAF Champions League'];
             const rows = (result.response || []).slice().sort((a,b) => {
