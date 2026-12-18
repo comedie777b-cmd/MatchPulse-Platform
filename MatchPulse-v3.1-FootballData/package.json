@@ -1,0 +1,9 @@
+{
+  "name": "matchpulse-football",
+  "version": "3.1.0",
+  "private": true,
+  "description": "MatchPulse: bilingual football scores, fixtures, tables, analysis and tips with Wave / Orange Money premium",
+  "scripts": { "start": "node server.js", "check": "node --check server.js && node --check public/app.js" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "pg": "^8.16.3" }
+}

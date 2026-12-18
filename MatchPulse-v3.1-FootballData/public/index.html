@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MatchPulse | Live football scores, fixtures and tips</title>
+<meta name="description" content="MatchPulse: live football scores, fixtures, league tables, match analysis from real data, and tips with a transparent track record. English and French.">
+<meta name="theme-color" content="#0D1B2A">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5l3.8 2.8-1.4 4.4H9.6L8.2 10.3z"/><path d="M12 3v4.5M3.6 9.4l4.6.9M20.4 9.4l-4.6.9M6.6 19l3-4.3M17.4 19l-3-4.3"/></symbol>
+  <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z"/><path d="M14.5 7v10" stroke-dasharray="2 2.4"/></symbol>
+  <symbol id="i-table" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></symbol>
+  <symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 10H5z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M19 5l-1.4 1.4M6.4 17.6L5 19"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-wa" viewBox="0 0 24 24"><path d="M4 20l1.3-4.3A8 8 0 1 1 8.4 18.8z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8c-1-.4-1.8-1.2-2.2-2.2l.8-1-1-2z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4M4 5v4h4M4 13a8 8 0 0 0 14 4M20 19v-4h-4"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#matches" aria-label="MatchPulse">
+      <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#0B7A4B"/><path d="M5 18h6l3.5-8 5 15 3.5-7H29" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span><b>MatchPulse</b><small data-i18n="tagline">Football, decoded</small></span>
+    </a>
+    <button class="iconbtn" id="themeBtn" aria-label="Theme"><svg class="ico"><use href="#i-moon"/></svg></button>
+    <div class="seg" role="group" aria-label="Language"><button id="lang-en" aria-pressed="true">EN</button><button id="lang-fr" aria-pressed="false">FR</button></div>
+    <button class="chipbtn primary" id="acctBtn"><span data-i18n="signin">Sign in</span></button>
+  </div>
+</header>
+
+<div class="tabs-wrap">
+  <nav class="tabs" id="tabs" aria-label="Main">
+    <button data-view="matches"><svg class="ico"><use href="#i-ball"/></svg><span data-i18n="nav_matches">Matches</span></button>
+    <button data-view="tips"><svg class="ico"><use href="#i-ticket"/></svg><span data-i18n="nav_tips">Tips</span></button>
+    <button data-view="tables"><svg class="ico"><use href="#i-table"/></svg><span data-i18n="nav_tables">Tables</span></button>
+    <button data-view="premium" class="crown"><svg class="ico"><use href="#i-crown"/></svg><span data-i18n="nav_premium">Premium</span></button>
+    <button data-view="account"><svg class="ico"><use href="#i-user"/></svg><span data-i18n="nav_account">Account</span></button>
+  </nav>
+</div>
+
+<main id="main" class="wrap" tabindex="-1">
+  <div id="wake" class="banner wake" hidden role="status"></div>
+
+  <!-- MATCHES -->
+  <section id="v-matches" hidden>
+    <div class="pagehead"><h1 data-i18n="h_matches">Matches</h1><p data-i18n="s_matches">Live scores and fixtures from real data. Times are Dakar (GMT).</p></div>
+    <div class="cols">
+      <div>
+        <div class="strip" id="days" role="group" aria-label="Day"></div>
+        <div class="searchbox"><svg class="ico sm"><use href="#i-search"/></svg><input id="fxSearch" type="search" data-i18n-ph="ph_search" placeholder="Search team, league or country" autocomplete="off"></div>
+        <div class="strip" style="margin-top:10px" id="fxFilters">
+          <button class="chip" data-filter="top" aria-pressed="true" data-i18n="f_top">Top leagues</button>
+          <button class="chip" data-filter="all" aria-pressed="false" data-i18n="f_all">All competitions</button>
+          <button class="chip" data-filter="tips" aria-pressed="false" data-i18n="f_tips">With a tip</button>
+        </div>
+        <div id="fxNote"></div>
+        <div id="fxList" aria-live="polite"></div>
+      </div>
+      <div class="railcol"><aside class="rail" id="rail" aria-label="Summary"></aside><div id="adHost"></div></div>
+    </div>
+  </section>
+
+  <!-- TIPS -->
+  <section id="v-tips" hidden>
+    <div class="pagehead"><h1 data-i18n="h_tips">Tips</h1><p data-i18n="s_tips">Every win and every loss is counted. Nothing is hidden or edited.</p></div>
+    <div id="tipsHead"></div>
+    <div class="strip" id="tipFilters">
+      <button class="chip" data-tf="all" aria-pressed="true" data-i18n="tf_all">All</button>
+      <button class="chip" data-tf="free" aria-pressed="false" data-i18n="tf_free">Free</button>
+      <button class="chip" data-tf="premium" aria-pressed="false" data-i18n="tf_premium">Premium</button>
+      <button class="chip" data-tf="pending" aria-pressed="false" data-i18n="tf_pending">Pending</button>
+      <button class="chip" data-tf="settled" aria-pressed="false" data-i18n="tf_settled">Settled</button>
+    </div>
+    <div id="tipsList"></div>
+    <div class="sec" data-i18n="learn">How to read a tip</div>
+    <div id="faq"></div>
+  </section>
+
+  <!-- TABLES -->
+  <section id="v-tables" hidden>
+    <div class="pagehead"><h1 data-i18n="h_tables">League tables</h1><p data-i18n="s_tables">Pick a competition to see its table.</p></div>
+    <div class="strip" id="leagueChips"></div>
+    <div class="searchbox"><svg class="ico sm"><use href="#i-search"/></svg><input id="leagueSearch" type="search" data-i18n-ph="ph_comp" placeholder="Find another competition (3 letters)" autocomplete="off"></div>
+    <div id="leagueResults" class="strip" style="margin-top:10px"></div>
+    <div id="tableOut" style="margin-top:6px"></div>
+  </section>
+
+  <!-- PREMIUM -->
+  <section id="v-premium" hidden>
+    <div class="pagehead"><h1 data-i18n="h_premium">Go Premium</h1><p data-i18n="s_premium">Unlock every pick. Pay with Wave or Orange Money and we confirm on WhatsApp.</p></div>
+    <div id="premiumOut"></div>
+  </section>
+
+  <!-- ACCOUNT -->
+  <section id="v-account" hidden>
+    <div class="pagehead"><h1 data-i18n="h_account">Your account</h1></div>
+    <div id="accountOut"></div>
+  </section>
+
+  <!-- ADMIN (open with #admin) -->
+  <section id="v-admin" hidden>
+    <div class="pagehead"><h1>Admin</h1></div>
+    <div id="adminOut"></div>
+  </section>
+
+  <footer>
+    <div class="resp" style="margin-top:0"><b data-i18n="resp_t">Football first.</b> <span data-i18n="resp_p">For information and entertainment, 18+. Never chase losses, borrow to bet, or stake money you need for essentials.</span></div>
+    <div class="row">
+      <span>© <span id="year"></span> MatchPulse</span>
+      <span class="row"><button class="btn sm" id="shareBtn"><svg class="ico sm"><use href="#i-share"/></svg><span data-i18n="share">Share MatchPulse</span></button><a class="btn sm" href="#admin">Admin</a></span>
+    </div>
+    <div class="ad-slot" id="adsterra-bottom" aria-label="Advertisement"><div class="ad-label" data-i18n="ad">Advertisement</div><div id="container-b2ab14d48be63520f07bd397128e14da"></div></div>
+  </footer>
+</main>
+
+<dialog id="sheet" class="sheet" aria-label="Match analysis">
+  <div class="sheet-in">
+    <div class="sheet-bar"><h2 data-i18n="analysis">Match analysis</h2><button class="iconbtn" id="sheetClose" aria-label="Close"><svg class="ico"><use href="#i-x"/></svg></button></div>
+    <div class="sheet-body" id="sheetBody"></div>
+  </div>
+</dialog>
+
+<dialog id="authDlg" class="modal" aria-labelledby="authTitle">
+  <div class="modal-in">
+    <div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 id="authTitle" style="font-size:26px;text-transform:uppercase"></h2><button class="iconbtn" id="authClose" aria-label="Close"><svg class="ico"><use href="#i-x"/></svg></button></div>
+    <div class="tabs-in" role="group"><button id="authTabIn" aria-pressed="true" data-i18n="signin">Sign in</button><button id="authTabUp" aria-pressed="false" data-i18n="join">Create account</button></div>
+    <form id="authForm" novalidate>
+      <div class="field" id="nameField" hidden><label for="aName" data-i18n="name">Full name</label><input id="aName" autocomplete="name"></div>
+      <div class="field"><label for="aPhone" data-i18n="phone">Phone number</label><input id="aPhone" inputmode="tel" autocomplete="tel" placeholder="77 123 45 67"><span class="hint" data-i18n="phone_hint">Senegal numbers: 77 123 45 67, no +221 needed.</span></div>
+      <div class="field"><label for="aPass" data-i18n="password">Password</label><input id="aPass" type="password" autocomplete="current-password"><span class="hint" data-i18n="pass_hint">At least 6 characters.</span></div>
+      <div id="authMsg"></div>
+      <button class="btn primary block" id="authSubmit" type="submit"></button>
+    </form>
+  </div>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<script src="/app.js"></script>
+</body>
+</html>
