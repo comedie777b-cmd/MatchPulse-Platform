@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: sportpredict
+    name: matchpulse
     runtime: node
     plan: free
     buildCommand: npm install
@@ -13,5 +13,9 @@ services:
         sync: false
       - key: ADMIN_PASSWORD
         sync: false
-      - key: API_FOOTBALL_KEY
+      - key: SPORTAPI_KEY
         sync: false
+      - key: FOOTBALL_DATA_KEY
+        sync: false
+      - key: FOOTBALL_PROVIDER_ORDER
+        value: football-data,sportapi
