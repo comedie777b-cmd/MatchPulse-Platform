@@ -69,7 +69,7 @@ const FOOTBALL_DATA_BASE = 'https://api.football-data.org/v4';
 const providerCooldown = new Map();
 
 function providerOrder() {
-  const configured = String(process.env.FOOTBALL_PROVIDER_ORDER || 'sportapi,football-data')
+  const configured = String(process.env.FOOTBALL_PROVIDER_ORDER || 'football-data,sportapi')
     .split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
   return configured.filter((x, i) => ['sportapi','football-data'].includes(x) && configured.indexOf(x) === i);
 }
