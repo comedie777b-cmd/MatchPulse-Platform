@@ -219,7 +219,7 @@ async function getStandings(league, season) {
       const groups = (data.groups || []).map(group => (group.data || group.rows || []).map(x => ({ rank:x.position, team:{ name:x.team && x.team.name, logo:x.team && x.team.id ? 'https://sportapi.ai/api/teams/' + x.team.id + '/logo' : null }, all:{ played:x.played }, goalsDiff:x.goal_difference, points:x.points })));
       return { response:[{ league:{ name:data.league && data.league.name, standings:groups.length ? groups : (table.length ? [table] : []) } }], season:data.season };
     }
-    const data = await footballData('/competitions/' + encodeURIComponent(league) + '/standings', {}, 30 * 60 * 1000);
+    const data = await footballData('/competitions/' + encodeURIComponent(league) + '/standings', season ? { season } : {}, 30 * 60 * 1000);
     return { response:[{ league:{ name:data.competition && data.competition.name, standings:(data.standings || []).map(group => (group.table || []).map(row => ({ rank:row.position, team:{ name:row.team && row.team.name, logo:row.team && row.team.crest || null }, all:{ played:row.playedGames }, goalsDiff:row.goalDifference, points:row.points }))) } }] };
   }, 30 * 60 * 1000);
 }
