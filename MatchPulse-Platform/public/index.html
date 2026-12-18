@@ -203,7 +203,7 @@ body{background:radial-gradient(ellipse at 50% -18%,#14233b 0,transparent 48%),v
     <div class="section-head"><h2>Frequently asked questions</h2></div>
     <div class="faq-list">
       <details><summary>Does MatchPulse guarantee winning bets?</summary><p>No. Football is uncertain. Analysis can help visitors understand available information, but it cannot guarantee a result or remove the risk of losing money.</p></details>
-      <details><summary>Where do fixtures and scores come from?</summary><p>Football fixtures and scores are retrieved from SportAPI. Coverage and update frequency depend on the competition and the data provider's plan.</p></details>
+      <details><summary>Where do fixtures and scores come from?</summary><p>MatchPulse uses football-data.org first for fixtures, scores and league tables, with SportAPI as a fallback when configured. Competition coverage and update frequency depend on each provider's plan.</p></details>
       <details><summary>What should I do if the information is incomplete?</summary><p>Do not guess. Check the latest team news and official match information, or wait until reliable information becomes available.</p></details>
       <details><summary>Can I use MatchPulse without placing a bet?</summary><p>Yes. You can use the fixture lists, live scores and league tables simply to follow football.</p></details>
     </div>
@@ -387,7 +387,7 @@ async function loadFootball(mode='today'){
   currentFootballMode=mode;
   const root=$('football-feed'),status=$('football-status');root.innerHTML='<div class="muted">Loading matches…</div>';status.textContent='● UPDATING';
   try{const path=mode==='live'?'football/live':'football/fixtures?date='+encodeURIComponent(footballDateOffset(mode==='tomorrow'?1:0));const data=await api(path);renderFootballFixtures(data.response||[]);status.textContent='● FOOTBALL CENTRE'}
-  catch(e){root.innerHTML='<div class="notice error"><b>Football data could not load.</b><br>'+esc(e.message)+'<br><span class="muted">Check SPORTAPI_KEY in Render, then select Refresh.</span></div>';status.textContent='● DATA UNAVAILABLE'}
+  catch(e){root.innerHTML='<div class="notice error"><b>Football data could not load.</b><br>'+esc(e.message)+'<br><span class="muted">Check that FOOTBALL_DATA_KEY is set in Render. If SportAPI is configured, MatchPulse can also try it as a fallback. Then select Refresh.</span></div>';status.textContent='● DATA UNAVAILABLE'}
 }
 async function loadFootballLeagues(){
   const select=$('football-league');
@@ -492,7 +492,7 @@ const MATCHPULSE_I18N = {
  titlePremium:'Premium membership',subPremium:'Get access to member-only match analysis.',titleAccount:'Your account',subAccount:'Manage your MatchPulse membership.',
  today:'Today',live:'🔴 Live now',tomorrow:'Tomorrow',search:'Search a team, league or country…',centre:'● FOOTBALL CENTRE',
  featured:'⭐ Top matches today',featuredSub:'The most relevant matches scheduled for today.',update:'↻ Update',
- trust1:'Real football fixtures',trust1s:'SportAPI football data',trust2:'Dakar local time',trust2s:'Clear kickoff information',trust3:'Honest analysis',trust3s:'No guaranteed-win claims',
+ trust1:'Real football fixtures',trust1s:'football-data.org · SportAPI fallback',trust2:'Dakar local time',trust2s:'Clear kickoff information',trust3:'Honest analysis',trust3s:'No guaranteed-win claims',
  how:'Make sense of every match',faq:'Frequently asked questions',responsible:'Football first. Your wellbeing comes first too.',
  responsibleText:'MatchPulse is for information and entertainment, not a way to make income. Never chase losses, borrow to bet, or stake money needed for essentials. Take a break if betting feels difficult to control.',sponsored:'Sponsored'},
  fr:{signIn:'Connexion',join:'Créer un compte',admin:'Admin',share:'↗ Partager',matches:'⚽ Matchs',predictions:'✦ Pronostics',standings:'▤ Classements',premium:'♛ Premium',account:'◉ Compte',
@@ -502,7 +502,7 @@ const MATCHPULSE_I18N = {
  titlePremium:'Abonnement Premium',subPremium:'Accédez aux analyses réservées aux membres.',titleAccount:'Votre compte',subAccount:'Gérez votre abonnement MatchPulse.',
  today:'Aujourd’hui',live:'🔴 En direct',tomorrow:'Demain',search:'Rechercher une équipe, une ligue ou un pays…',centre:'● CENTRE FOOTBALL',
  featured:'⭐ Matchs importants',featuredSub:'Grandes compétitions et prochaines rencontres sélectionnées automatiquement.',update:'↻ Mettre à jour',
- trust1:'Calendrier des matchs',trust1s:'Données SportAPI',trust2:'Heure locale de Dakar',trust2s:'Horaires clairement indiqués',trust3:'Analyse transparente',trust3s:'Aucune victoire garantie',
+ trust1:'Calendrier des matchs',trust1s:'football-data.org · SportAPI en secours',trust2:'Heure locale de Dakar',trust2s:'Horaires clairement indiqués',trust3:'Analyse transparente',trust3s:'Aucune victoire garantie',
  how:'Comprendre chaque match',faq:'Questions fréquentes',responsible:'Le football avant tout. Votre bien-être aussi.',
  responsibleText:'MatchPulse fournit des informations et du divertissement, pas un moyen de gagner sa vie. Ne cherchez jamais à récupérer vos pertes, n’empruntez pas pour parier et ne misez pas l’argent nécessaire à vos besoins essentiels. Faites une pause si nécessaire.',sponsored:'Publicité'}
 };
