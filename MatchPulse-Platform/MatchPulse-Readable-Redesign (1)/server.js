@@ -560,13 +560,42 @@ const server = http.createServer(async (req, res) => {
             const expectedHome = homeGoals.scored == null || awayGoals.conceded == null ? null : (homeGoals.scored + awayGoals.conceded)/2;
             const expectedAway = awayGoals.scored == null || homeGoals.conceded == null ? null : (awayGoals.scored + homeGoals.conceded)/2;
             const expectedTotal = expectedHome == null || expectedAway == null ? null : Math.round((expectedHome + expectedAway)*100)/100;
+            // Transparent Poisson forecast: only publish when both teams have at least
+            // three completed recent matches. This is a statistical estimate, not a tip.
+            const poisson = lambda => Array.from({length:9},(_,k) => Math.exp(-lambda) * Math.pow(lambda,k) / factorial(k));
+            const factorial = n => n < 2 ? 1 : n * factorial(n-1);
+            let forecast = null;
+            if (homeRecent.length >= 3 && awayRecent.length >= 3 && expectedHome != null && expectedAway != null) {
+              const hp = poisson(Math.min(4.5,Math.max(0.15,expectedHome)));
+              const ap = poisson(Math.min(4.5,Math.max(0.15,expectedAway)));
+              let homeWin=0, draw=0, awayWin=0, btts=0, over25=0;
+              for(let h=0;h<9;h++) for(let a=0;a<9;a++) {
+                const probability=hp[h]*ap[a];
+                if(h>a) homeWin+=probability; else if(h===a) draw+=probability; else awayWin+=probability;
+                if(h>0&&a>0) btts+=probability;
+                if(h+a>2) over25+=probability;
+              }
+              const pct=value=>Math.round(value*100);
+              const outcomes=[{pick:'Home win',probability:pct(homeWin)},{pick:'Draw',probability:pct(draw)},{pick:'Away win',probability:pct(awayWin)}].sort((a,b)=>b.probability-a.probability);
+              forecast={
+                model:'Poisson goals model v1',
+                generatedAt:new Date().toISOString(),
+                sample:{home:homeRecent.length,away:awayRecent.length},
+                expectedGoals:{home:Math.round(expectedHome*100)/100,away:Math.round(expectedAway*100)/100},
+                oneXTwo:outcomes,
+                btts:{yes:pct(btts),no:pct(1-btts)},
+                overUnder25:{over:pct(over25),under:pct(1-over25)},
+                strongestOutcome:outcomes[0],
+                note:'Estimated from recent completed matches. Probabilities are model estimates, not guarantees or bookmaker odds.'
+              };
+            }
             const statsData = statsRes.status === 'fulfilled' ? (statsRes.value.data || {}) : {};
             const statistics = [];
             for (const side of ['home','away']) for (const [type,value] of Object.entries(statsData[side] || {})) statistics.push({ team:side === 'home' ? rawFixture.home_team : rawFixture.away_team, type, value });
             const normalized = normalizeFixture(rawFixture);
             const fixture = { ...normalized, fixture:{ ...normalized.fixture, date:rawFixture.kickoff_utc || rawFixture.datetime || rawFixture.date }, teams:normalized.teams, league:normalized.league };
             const marketPrediction = expectedTotal == null ? null : { underOver:expectedTotal >= 2.5 ? 'Historical estimate: Over 2.5 goals' : 'Historical estimate: Under 2.5 goals', goals:{ home:expectedHome == null ? null : Math.round(expectedHome*100)/100, away:expectedAway == null ? null : Math.round(expectedAway*100)/100 }, advice:'A simple estimate from recent team scoring and conceding averages. This is not a bookmaker market, provider prediction or guarantee.' };
-            return send(res, 200, { fixture, home:{ id:homeId, name:rawFixture.home_team, recent:homeRecent, goals:homeGoals }, away:{ id:awayId, name:rawFixture.away_team, recent:awayRecent, goals:awayGoals }, h2h:h2hRows, odds:[], statistics, marketPrediction, availability:{ homeRecent:homeTeamRes.status === 'fulfilled' && homeRecent.length>0, awayRecent:awayTeamRes.status === 'fulfilled' && awayRecent.length>0, h2h:h2hRes.status === 'fulfilled' && h2hRows.length>0, odds:false, statistics:statsRes.status === 'fulfilled' && statistics.length>0, predictions:!!marketPrediction }, source:'SportAPI', updatedAt:new Date().toISOString() });
+            return send(res, 200, { fixture, forecast, home:{ id:homeId, name:rawFixture.home_team, recent:homeRecent, goals:homeGoals }, away:{ id:awayId, name:rawFixture.away_team, recent:awayRecent, goals:awayGoals }, h2h:h2hRows, odds:[], statistics, marketPrediction, availability:{ homeRecent:homeTeamRes.status === 'fulfilled' && homeRecent.length>0, awayRecent:awayTeamRes.status === 'fulfilled' && awayRecent.length>0, h2h:h2hRes.status === 'fulfilled' && h2hRows.length>0, odds:false, statistics:statsRes.status === 'fulfilled' && statistics.length>0, predictions:!!marketPrediction }, source:'SportAPI', updatedAt:new Date().toISOString() });
           }
           return send(res, 404, { error:'Football endpoint not found.' });
         } catch (err) {
